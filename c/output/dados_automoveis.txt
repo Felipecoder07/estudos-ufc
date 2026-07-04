@@ -1,0 +1,7 @@
+0Marca: fiat
+Modelo: uno
+Cor: preto
+Cilindrada: 777
+Ano de aquisicao: 5645
+Matricula: 434
+Valor da diaria: 434.00

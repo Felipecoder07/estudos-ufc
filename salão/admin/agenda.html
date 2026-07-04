@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BarberOS — Agenda</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <style>
+    .agenda-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .date-navigator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border-2);
+      border-radius: var(--radius-sm);
+      padding: 4px;
+    }
+    .date-nav-btn { background: none; border: none; color: var(--text-2); width: 32px; height: 32px; border-radius: 6px; cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center; transition: all var(--transition); }
+    .date-nav-btn:hover { background: var(--surface-2); color: var(--text); }
+    .date-nav-label { font-size: 0.9rem; font-weight: 700; min-width: 140px; text-align: center; }
+
+    .week-grid {
+      display: grid;
+      grid-template-columns: 60px repeat(7, 1fr);
+      border: 1px solid var(--border-2);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .week-header {
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border-2);
+      padding: 10px 8px;
+      text-align: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-3);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .week-header.today-col { color: var(--gold-light); }
+    .time-label {
+      font-size: 0.7rem;
+      color: var(--text-3);
+      text-align: right;
+      padding: 4px 8px 0 0;
+      border-right: 1px solid var(--border-2);
+      font-weight: 600;
+    }
+    .time-cell {
+      border-right: 1px solid var(--border-2);
+      border-bottom: 1px solid rgba(255,255,255,0.03);
+      min-height: 44px;
+      position: relative;
+      cursor: pointer;
+      transition: background var(--transition);
+    }
+    .time-cell:last-child { border-right: none; }
+    .time-cell:hover { background: rgba(201,162,39,0.04); }
+    .time-cell.today-col { background: rgba(201,162,39,0.02); }
+
+    .ag-block {
+      position: absolute;
+      left: 2px; right: 2px;
+      border-radius: 5px;
+      padding: 4px 6px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      cursor: pointer;
+      z-index: 2;
+      overflow: hidden;
+      transition: opacity var(--transition);
+    }
+    .ag-block:hover { opacity: 0.85; }
+    .ag-block.pendente { background: rgba(245,158,11,0.25); border-left: 3px solid var(--warning); color: var(--warning); }
+    .ag-block.confirmado { background: rgba(34,197,94,0.2); border-left: 3px solid var(--success); color: var(--success); }
+    .ag-block.realizado { background: rgba(59,130,246,0.2); border-left: 3px solid var(--info); color: var(--info); }
+    .ag-block.cancelado { background: rgba(239,68,68,0.1); border-left: 3px solid var(--danger); color: var(--danger); opacity: 0.5; }
+
+    /* Daily view */
+    .daily-list { display: flex; flex-direction: column; gap: 8px; }
+    .daily-slot {
+      display: flex;
+      gap: 0;
+      min-height: 52px;
+    }
+    .daily-time {
+      width: 64px;
+      padding-right: 12px;
+      text-align: right;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-3);
+      padding-top: 4px;
+      flex-shrink: 0;
+    }
+    .daily-line {
+      width: 1px;
+      background: var(--border-2);
+      margin-right: 16px;
+      flex-shrink: 0;
+    }
+    .daily-content {
+      flex: 1;
+      cursor: pointer;
+      min-height: 52px;
+      border-radius: var(--radius-sm);
+      padding: 2px;
+      transition: background var(--transition);
+    }
+    .daily-content:hover { background: rgba(201,162,39,0.04); }
+
+    .ag-card-agenda {
+      background: var(--surface-2);
+      border: 1px solid var(--border-2);
+      border-left: 3px solid var(--gold);
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 0.85rem;
+      transition: all var(--transition);
+    }
+    .ag-card-agenda:hover { border-color: var(--gold); }
+    .ag-card-agenda.pendente { border-left-color: var(--warning); }
+    .ag-card-agenda.confirmado { border-left-color: var(--success); }
+    .ag-card-agenda.realizado { border-left-color: var(--info); }
+    .ag-card-agenda.cancelado { border-left-color: var(--danger); opacity: 0.6; }
+  </style>
+</head>
+<body>
+<div class="page-with-sidebar">
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-logo">💈</div>
+      <div><div class="sidebar-brand-text">BarberOS</div><div class="sidebar-brand-sub">Admin Panel</div></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Principal</div>
+      <a href="dashboard.html"><span class="nav-icon">📊</span> Dashboard</a>
+      <a href="agenda.html" class="active"><span class="nav-icon">📅</span> Agenda</a>
+      <div class="nav-section-label">Gestão</div>
+      <a href="barbeiros.html"><span class="nav-icon">✂️</span> Barbeiros</a>
+      <a href="servicos.html"><span class="nav-icon">💼</span> Serviços</a>
+      <a href="clientes.html"><span class="nav-icon">👥</span> Clientes</a>
+      <div class="nav-section-label">Financeiro</div>
+      <a href="financeiro.html"><span class="nav-icon">💰</span> Financeiro</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="avatar user-avatar" style="width:36px;height:36px;font-size:0.8rem"></div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name user-name"></div>
+          <div class="sidebar-user-role">Administrador</div>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="Auth.logout()">↩ Sair da conta</button>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Agenda</h1>
+        <p>Controle completo de agendamentos</p>
+      </div>
+      <button class="btn btn-primary" onclick="abrirNovoAg()">+ Novo Agendamento</button>
+    </div>
+    <div class="page-body">
+
+      <!-- Toolbar -->
+      <div class="agenda-toolbar">
+        <div class="date-navigator">
+          <button class="date-nav-btn" onclick="navDate(-1)" title="Anterior">‹</button>
+          <div class="date-nav-label" id="date-label"></div>
+          <button class="date-nav-btn" onclick="navDate(1)" title="Próximo">›</button>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="goToday()">Hoje</button>
+        <div class="tabs" style="min-width:240px">
+          <button class="tab-btn active" id="tab-dia" onclick="setView('dia')">Dia</button>
+          <button class="tab-btn" id="tab-semana" onclick="setView('semana')">Semana</button>
+          <button class="tab-btn" id="tab-lista" onclick="setView('lista')">Lista</button>
+        </div>
+        <select class="form-select" id="filter-barbeiro" onchange="render()" style="max-width:180px">
+          <option value="">Todos os barbeiros</option>
+        </select>
+      </div>
+
+      <div id="agenda-view"></div>
+    </div>
+  </main>
+</div>
+
+<!-- Modal Agendamento -->
+<div class="modal-overlay" id="modal-ag">
+  <div class="modal-content" style="max-width:520px">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-ag-title">Novo Agendamento</div>
+      <button class="modal-close" data-close-modal="modal-ag">✕</button>
+    </div>
+    <input type="hidden" id="ag-edit-id"/>
+    <div class="form-group">
+      <label class="form-label">Cliente*</label>
+      <select class="form-select" id="ag-cliente"></select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Barbeiro*</label>
+      <select class="form-select" id="ag-barbeiro"></select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Serviço*</label>
+      <select class="form-select" id="ag-servico"></select>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Data*</label>
+        <input type="date" class="form-input" id="ag-data"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Horário*</label>
+        <input type="time" class="form-input" id="ag-hora"/>
+      </div>
+    </div>
+    <div class="form-group" id="ag-status-group" style="display:none">
+      <label class="form-label">Status</label>
+      <select class="form-select" id="ag-status">
+        <option value="pendente">Pendente</option>
+        <option value="confirmado">Confirmado</option>
+        <option value="realizado">Realizado</option>
+        <option value="cancelado">Cancelado</option>
+      </select>
+    </div>
+    <!-- Pagamento (quando realizado) -->
+    <div class="form-group" id="pg-group" style="display:none">
+      <label class="form-label">Forma de Pagamento</label>
+      <select class="form-select" id="ag-pagamento">
+        <option value="dinheiro">💵 Dinheiro</option>
+        <option value="pix">📱 PIX</option>
+        <option value="cartao_debito">💳 Débito</option>
+        <option value="cartao_credito">💳 Crédito</option>
+      </select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" data-close-modal="modal-ag">Cancelar</button>
+      <button class="btn btn-danger btn-sm" id="btn-cancel-ag" style="display:none;margin-right:auto" onclick="cancelarAgModal()">Cancelar Ag.</button>
+      <button class="btn btn-primary" onclick="salvarAg()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/db.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+  if (!Auth.requirePerfil('admin')) {}
+  renderUserInfo(); setActiveNavLink();
+
+  let currentView = 'dia';
+  let currentDate = new Date();
+  currentDate.setHours(0,0,0,0);
+
+  // Populate barbeiro filter
+  function populateFilters() {
+    const sel = document.getElementById('filter-barbeiro');
+    DB.getBarbeiros().forEach(b => {
+      const u = DB.getUsuarioById(b.usuarioId);
+      const opt = document.createElement('option');
+      opt.value = b.id;
+      opt.textContent = u ? u.nome : b.id;
+      sel.appendChild(opt);
+    });
+  }
+  populateFilters();
+
+  function setView(v) {
+    currentView = v;
+    document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
+    document.getElementById(`tab-${v}`).classList.add('active');
+    render();
+  }
+
+  function navDate(dir) {
+    if (currentView === 'dia') currentDate.setDate(currentDate.getDate() + dir);
+    else if (currentView === 'semana') currentDate.setDate(currentDate.getDate() + dir * 7);
+    else currentDate.setDate(currentDate.getDate() + dir * 30);
+    render();
+  }
+
+  function goToday() {
+    currentDate = new Date();
+    currentDate.setHours(0,0,0,0);
+    render();
+  }
+
+  function getFilteredAgs(dateStr) {
+    const bFilter = document.getElementById('filter-barbeiro').value;
+    return DB.getAgendamentos().filter(a => {
+      if (dateStr && !a.dataHora.startsWith(dateStr)) return false;
+      if (bFilter && a.barbeiroId !== bFilter) return false;
+      return true;
+    }).sort((a,b) => new Date(a.dataHora) - new Date(b.dataHora));
+  }
+
+  function render() {
+    const label = document.getElementById('date-label');
+    if (currentView === 'dia') {
+      const ds = dataISO(currentDate);
+      const isToday = ds === hojeISO();
+      label.textContent = isToday ? 'Hoje, ' + formatData(currentDate.toISOString(), {day:'2-digit', month:'short'}) :
+        formatData(currentDate.toISOString(), {weekday:'short', day:'2-digit', month:'short'});
+      renderDia(ds);
+    } else if (currentView === 'semana') {
+      const startOfWeek = new Date(currentDate);
+      startOfWeek.setDate(currentDate.getDate() - currentDate.getDay());
+      const endOfWeek = new Date(startOfWeek);
+      endOfWeek.setDate(startOfWeek.getDate() + 6);
+      label.textContent = `${formatData(startOfWeek.toISOString(), {day:'2-digit', month:'short'})} — ${formatData(endOfWeek.toISOString(), {day:'2-digit', month:'short', year:'numeric'})}`;
+      renderSemana(startOfWeek);
+    } else {
+      const mesStr = `${nomeMes(currentDate.getMonth())} ${currentDate.getFullYear()}`;
+      label.textContent = mesStr;
+      renderLista();
+    }
+  }
+
+  const HOURS = Array.from({length: 12}, (_, i) => i + 8); // 8am-7pm
+
+  function renderDia(ds) {
+    const ags = getFilteredAgs(ds);
+    const container = document.getElementById('agenda-view');
+
+    container.innerHTML = `<div class="daily-list">` +
+      HOURS.map(h => {
+        const hStr = h.toString().padStart(2,'0') + ':00';
+        const hAgs = ags.filter(a => {
+          const dt = new Date(a.dataHora);
+          return dt.getHours() === h;
+        });
+        return `
+          <div class="daily-slot">
+            <div class="daily-time">${hStr}</div>
+            <div class="daily-line"></div>
+            <div class="daily-content" onclick="abrirNovoAg('${ds}','${hStr}')">
+              ${hAgs.map(ag => agCardHTML(ag)).join('')}
+            </div>
+          </div>
+        `;
+      }).join('') + `</div>`;
+  }
+
+  function agCardHTML(ag) {
+    const sv = DB.getServicoById(ag.servicoId);
+    const b = DB.getBarbeiroById(ag.barbeiroId);
+    const bUser = b ? DB.getUsuarioById(b.usuarioId) : null;
+    const c = DB.getClienteById(ag.clienteId);
+    const cUser = c ? DB.getUsuarioById(c.usuarioId) : null;
+    return `
+      <div class="ag-card-agenda ${ag.status}" onclick="event.stopPropagation();editarAg('${ag.id}')">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong>${formatHora(ag.dataHora)} — ${sv ? sv.nome : '—'}</strong>
+          ${statusBadge(ag.status)}
+        </div>
+        <div style="font-size:0.75rem;color:var(--text-2);margin-top:3px">${cUser ? cUser.nome : '—'} · ${bUser ? bUser.nome : '—'}</div>
+      </div>
+    `;
+  }
+
+  function renderSemana(startOfWeek) {
+    const container = document.getElementById('agenda-view');
+    const hojeStr = hojeISO();
+    const days = Array.from({length:7}, (_,i) => {
+      const d = new Date(startOfWeek);
+      d.setDate(startOfWeek.getDate() + i);
+      return d;
+    });
+
+    let html = `<div style="overflow-x:auto"><div class="week-grid">`;
+    // Header
+    html += `<div class="week-header"></div>`;
+    days.forEach(d => {
+      const isToday = dataISO(d) === hojeStr;
+      html += `<div class="week-header ${isToday ? 'today-col' : ''}">
+        <div>${diaSemanaStr(d.getDay())}</div>
+        <div style="font-size:1.1rem;font-weight:900;${isToday ? 'color:var(--gold-light)' : ''}">${d.getDate()}</div>
+      </div>`;
+    });
+
+    // Hours
+    HOURS.forEach(h => {
+      const hStr = h.toString().padStart(2,'0') + ':00';
+      html += `<div class="time-label">${hStr}</div>`;
+      days.forEach(d => {
+        const ds = dataISO(d);
+        const isToday = ds === hojeStr;
+        const ags = getFilteredAgs(ds).filter(a => new Date(a.dataHora).getHours() === h);
+        html += `<div class="time-cell ${isToday ? 'today-col' : ''}" onclick="abrirNovoAg('${ds}','${hStr}')">
+          ${ags.map(ag => {
+            const sv = DB.getServicoById(ag.servicoId);
+            return `<div class="ag-block ${ag.status}" onclick="event.stopPropagation();editarAg('${ag.id}')" title="${sv ? sv.nome : ''}">
+              ${sv ? sv.nome.slice(0,12) : ''}
+            </div>`;
+          }).join('')}
+        </div>`;
+      });
+    });
+
+    html += `</div></div>`;
+    container.innerHTML = html;
+  }
+
+  function renderLista() {
+    const bFilter = document.getElementById('filter-barbeiro').value;
+    const mesStart = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+    const mesEnd = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+    const ags = DB.getAgendamentos().filter(a => {
+      const d = new Date(a.dataHora);
+      if (d < mesStart || d > mesEnd) return false;
+      if (bFilter && a.barbeiroId !== bFilter) return false;
+      return true;
+    }).sort((a,b) => new Date(a.dataHora) - new Date(b.dataHora));
+
+    if (ags.length === 0) {
+      document.getElementById('agenda-view').innerHTML = '<div class="empty-state"><div class="empty-state-icon">📅</div><div class="empty-state-text">Nenhum agendamento neste mês</div></div>';
+      return;
+    }
+
+    document.getElementById('agenda-view').innerHTML = `
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Data/Hora</th><th>Cliente</th><th>Barbeiro</th><th>Serviço</th><th>Valor</th><th>Status</th><th>Ações</th></tr></thead>
+          <tbody>
+            ${ags.map(ag => {
+              const sv = DB.getServicoById(ag.servicoId);
+              const b = DB.getBarbeiroById(ag.barbeiroId);
+              const bUser = b ? DB.getUsuarioById(b.usuarioId) : null;
+              const c = DB.getClienteById(ag.clienteId);
+              const cUser = c ? DB.getUsuarioById(c.usuarioId) : null;
+              return `<tr>
+                <td><strong>${formatDataHora(ag.dataHora)}</strong></td>
+                <td>${cUser ? cUser.nome : '—'}</td>
+                <td>${bUser ? bUser.nome : '—'}</td>
+                <td>${sv ? sv.icone + ' ' + sv.nome : '—'}</td>
+                <td class="text-gold" style="font-weight:700">${sv ? formatMoeda(sv.valor) : '—'}</td>
+                <td>${statusBadge(ag.status)}</td>
+                <td><button class="btn btn-outline btn-sm" onclick="editarAg('${ag.id}')">✏️</button></td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  // Modal
+  function populateSelects() {
+    const cliSel = document.getElementById('ag-cliente');
+    const barSel = document.getElementById('ag-barbeiro');
+    const svSel = document.getElementById('ag-servico');
+
+    cliSel.innerHTML = '<option value="">Selecione um cliente</option>' +
+      DB.getClientes().map(c => {
+        const u = DB.getUsuarioById(c.usuarioId);
+        return `<option value="${c.id}">${u ? u.nome : c.id}</option>`;
+      }).join('');
+
+    barSel.innerHTML = '<option value="">Selecione um barbeiro</option>' +
+      DB.getBarbeiros().filter(b => b.status === 'ativo').map(b => {
+        const u = DB.getUsuarioById(b.usuarioId);
+        return `<option value="${b.id}">${u ? u.nome : b.id}</option>`;
+      }).join('');
+
+    svSel.innerHTML = '<option value="">Selecione um serviço</option>' +
+      DB.getServicos().filter(s => s.ativo).map(s =>
+        `<option value="${s.id}">${s.icone} ${s.nome} — ${formatMoeda(s.valor)}</option>`
+      ).join('');
+  }
+
+  document.getElementById('ag-status').addEventListener('change', function() {
+    document.getElementById('pg-group').style.display = this.value === 'realizado' ? 'block' : 'none';
+  });
+
+  function abrirNovoAg(data = '', hora = '') {
+    document.getElementById('ag-edit-id').value = '';
+    document.getElementById('modal-ag-title').textContent = 'Novo Agendamento';
+    document.getElementById('ag-status-group').style.display = 'none';
+    document.getElementById('pg-group').style.display = 'none';
+    document.getElementById('btn-cancel-ag').style.display = 'none';
+    populateSelects();
+    document.getElementById('ag-cliente').value = '';
+    document.getElementById('ag-barbeiro').value = '';
+    document.getElementById('ag-servico').value = '';
+    document.getElementById('ag-data').value = data || dataISO(currentDate);
+    document.getElementById('ag-hora').value = hora || '09:00';
+    showModal('modal-ag');
+  }
+
+  function editarAg(id) {
+    const ag = DB.getAgendamentoById(id);
+    document.getElementById('ag-edit-id').value = id;
+    document.getElementById('modal-ag-title').textContent = 'Editar Agendamento';
+    document.getElementById('ag-status-group').style.display = 'block';
+    document.getElementById('btn-cancel-ag').style.display = 'inline-flex';
+    populateSelects();
+
+    document.getElementById('ag-cliente').value = ag.clienteId;
+    document.getElementById('ag-barbeiro').value = ag.barbeiroId;
+    document.getElementById('ag-servico').value = ag.servicoId;
+
+    const dt = new Date(ag.dataHora);
+    document.getElementById('ag-data').value = dataISO(dt);
+    document.getElementById('ag-hora').value = `${dt.getHours().toString().padStart(2,'0')}:${dt.getMinutes().toString().padStart(2,'0')}`;
+    document.getElementById('ag-status').value = ag.status;
+    document.getElementById('pg-group').style.display = ag.status === 'realizado' ? 'block' : 'none';
+    document.getElementById('ag-pagamento').value = ag.formaPagamento || 'pix';
+    showModal('modal-ag');
+  }
+
+  function salvarAg() {
+    const id = document.getElementById('ag-edit-id').value;
+    const clienteId = document.getElementById('ag-cliente').value;
+    const barbeiroId = document.getElementById('ag-barbeiro').value;
+    const servicoId = document.getElementById('ag-servico').value;
+    const data = document.getElementById('ag-data').value;
+    const hora = document.getElementById('ag-hora').value;
+    const status = document.getElementById('ag-status').value || 'pendente';
+    const fp = document.getElementById('ag-pagamento').value;
+
+    if (!clienteId || !barbeiroId || !servicoId || !data || !hora) {
+      toast('Preencha todos os campos obrigatórios.', 'warning');
+      return;
+    }
+
+    const dataHora = new Date(`${data}T${hora}:00`).toISOString();
+
+    if (id) {
+      DB.updateAgendamento(id, { clienteId, barbeiroId, servicoId, dataHora, status, formaPagamento: fp });
+      if (status === 'realizado') {
+        const existePg = DB.getPagamentos().some(p => p.agendamentoId === id);
+        if (!existePg) {
+          const sv = DB.getServicoById(servicoId);
+          DB.addPagamento({ agendamentoId: id, valor: sv ? sv.valor : 0, formaPagamento: fp });
+        }
+      }
+      toast('Agendamento atualizado!', 'success');
+    } else {
+      DB.addAgendamento({ clienteId, barbeiroId, servicoId, dataHora, formaPagamento: '' });
+      toast('Agendamento criado!', 'success');
+    }
+
+    hideModal('modal-ag');
+    render();
+  }
+
+  async function cancelarAgModal() {
+    const id = document.getElementById('ag-edit-id').value;
+    const ok = await confirmar('Cancelar este agendamento?');
+    if (!ok) return;
+    DB.cancelarAgendamento(id);
+    hideModal('modal-ag');
+    toast('Agendamento cancelado.', 'warning');
+    render();
+  }
+
+  setupModalClose();
+  render();
+</script>
+</body>
+</html>

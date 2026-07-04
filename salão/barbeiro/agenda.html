@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BarberOS — Minha Agenda</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <style>
+    .barber-topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border-2);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .barber-body { max-width: 900px; margin: 0 auto; padding: 28px 24px; }
+    .my-agenda-card {
+      background: var(--surface);
+      border: 1px solid var(--border-2);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 10px;
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      transition: all var(--transition);
+    }
+    .my-agenda-card:hover { border-color: var(--border); }
+    .slot-time-block {
+      text-align: center;
+      background: var(--surface-2);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      min-width: 56px;
+      flex-shrink: 0;
+    }
+    .slot-hour { font-size: 1.3rem; font-weight: 900; color: var(--gold-light); line-height: 1; }
+    .slot-min { font-size: 0.65rem; color: var(--text-3); font-weight: 600; }
+    .day-label { font-size: 0.72rem; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.1em; margin: 20px 0 8px; padding-bottom: 8px; border-bottom: 1px solid var(--border-2); }
+    .summary-row-bar { display: flex; gap: 12px; justify-content: center; margin-bottom: 24px; flex-wrap: wrap; }
+    .summary-pill {
+      background: var(--surface);
+      border: 1px solid var(--border-2);
+      border-radius: 999px;
+      padding: 8px 18px;
+      text-align: center;
+    }
+    .pill-value { font-size: 1.1rem; font-weight: 900; color: var(--gold-light); }
+    .pill-label { font-size: 0.7rem; color: var(--text-3); }
+  </style>
+</head>
+<body style="background:var(--bg)">
+
+<!-- Topbar Barbeiro -->
+<header class="barber-topbar">
+  <div style="display:flex;align-items:center;gap:10px">
+    <div style="font-size:1.2rem;font-weight:900;background:linear-gradient(135deg,var(--gold-light),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">💈 BarberOS</div>
+    <span class="badge badge-gold" style="font-size:0.65rem">Barbeiro</span>
+  </div>
+  <div style="font-weight:700" class="user-name"></div>
+  <button class="btn btn-ghost btn-sm" onclick="Auth.logout()">↩ Sair</button>
+</header>
+
+<div class="barber-body">
+  <div style="margin-bottom:24px">
+    <h1 style="font-size:1.6rem;margin-bottom:4px">Minha Agenda</h1>
+    <p class="text-muted text-sm" id="today-date"></p>
+  </div>
+
+  <!-- Summary pills -->
+  <div class="summary-row-bar" id="summary-pills"></div>
+
+  <!-- Date filter -->
+  <div style="display:flex;gap:8px;margin-bottom:20px;align-items:center;flex-wrap:wrap">
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-hoje" onclick="setRange('hoje')">Hoje</button>
+      <button class="tab-btn" id="tab-semana" onclick="setRange('semana')">Semana</button>
+      <button class="tab-btn" id="tab-todos" onclick="setRange('todos')">Todos</button>
+    </div>
+    <div style="flex:1"></div>
+    <select class="form-select" id="filter-status" onchange="render()" style="max-width:160px">
+      <option value="">Todos os status</option>
+      <option value="pendente">Pendente</option>
+      <option value="confirmado">Confirmado</option>
+      <option value="realizado">Realizado</option>
+      <option value="cancelado">Cancelado</option>
+    </select>
+  </div>
+
+  <div id="agenda-list"></div>
+</div>
+
+<script src="../js/db.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+  if (!Auth.requirePerfil('barbeiro')) {}
+
+  const session = Auth.getSession();
+  const barbeiro = DB.getBarbeiroByUsuarioId(session.usuarioId);
+  renderUserInfo();
+
+  document.getElementById('today-date').textContent = formatData(new Date().toISOString(), {weekday:'long', day:'2-digit', month:'long', year:'numeric'});
+
+  let currentRange = 'hoje';
+
+  function setRange(r) {
+    currentRange = r;
+    document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
+    document.getElementById(`tab-${r}`).classList.add('active');
+    render();
+  }
+
+  function getAgs() {
+    if (!barbeiro) return [];
+    const sf = document.getElementById('filter-status').value;
+    let ags = DB.getAgendamentosByBarbeiro(barbeiro.id);
+    if (sf) ags = ags.filter(a => a.status === sf);
+
+    if (currentRange === 'hoje') {
+      const hoje = hojeISO();
+      ags = ags.filter(a => a.dataHora.startsWith(hoje));
+    } else if (currentRange === 'semana') {
+      const start = new Date();
+      start.setDate(start.getDate() - start.getDay());
+      start.setHours(0,0,0,0);
+      const end = new Date(start);
+      end.setDate(start.getDate() + 6);
+      end.setHours(23,59,59,999);
+      ags = ags.filter(a => { const d = new Date(a.dataHora); return d >= start && d <= end; });
+    }
+
+    return ags.sort((a,b) => new Date(a.dataHora) - new Date(b.dataHora));
+  }
+
+  function render() {
+    const ags = getAgs();
+    const hoje = hojeISO();
+
+    // Summary
+    const agsHoje = DB.getAgendamentosByBarbeiro(barbeiro ? barbeiro.id : '').filter(a => a.dataHora.startsWith(hoje));
+    const realizados = DB.getAgendamentosByBarbeiro(barbeiro ? barbeiro.id : '').filter(a => a.status === 'realizado');
+    const pgs = DB.getPagamentos();
+    const totalBruto = pgs.filter(p => {
+      const ag = DB.getAgendamentoById(p.agendamentoId);
+      return ag && ag.barbeiroId === (barbeiro ? barbeiro.id : '');
+    }).reduce((s,p) => s + p.valor, 0);
+    const comissao = barbeiro ? totalBruto * (barbeiro.comissaoPct / 100) : 0;
+
+    document.getElementById('summary-pills').innerHTML = `
+      <div class="summary-pill"><div class="pill-value">${agsHoje.length}</div><div class="pill-label">Hoje</div></div>
+      <div class="summary-pill"><div class="pill-value">${realizados.length}</div><div class="pill-label">Realizados</div></div>
+      <div class="summary-pill"><div class="pill-value" style="color:var(--gold-light)">${formatMoeda(totalBruto)}</div><div class="pill-label">Bruto Total</div></div>
+      <div class="summary-pill"><div class="pill-value" style="color:var(--success)">${formatMoeda(comissao)}</div><div class="pill-label">Minha Comissão</div></div>
+    `;
+
+    const list = document.getElementById('agenda-list');
+
+    if (ags.length === 0) {
+      list.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📅</div><div class="empty-state-text">Nenhum agendamento neste período</div></div>';
+      return;
+    }
+
+    // Group by day
+    const byDay = {};
+    ags.forEach(ag => {
+      const d = ag.dataHora.split('T')[0];
+      if (!byDay[d]) byDay[d] = [];
+      byDay[d].push(ag);
+    });
+
+    list.innerHTML = Object.entries(byDay).map(([day, dayAgs]) => {
+      const dt = new Date(day + 'T12:00:00');
+      const isHoje = day === hoje;
+      return `
+        <div class="day-label">${isHoje ? '📅 Hoje — ' : ''}${formatData(dt.toISOString(), {weekday:'long', day:'2-digit', month:'long'})}</div>
+        ${dayAgs.map(ag => {
+          const sv = DB.getServicoById(ag.servicoId);
+          const c = DB.getClienteById(ag.clienteId);
+          const cUser = c ? DB.getUsuarioById(c.usuarioId) : null;
+          const dt2 = new Date(ag.dataHora);
+          const h = dt2.getHours().toString().padStart(2,'0');
+          const m = dt2.getMinutes().toString().padStart(2,'0');
+          return `
+            <div class="my-agenda-card">
+              <div class="slot-time-block">
+                <div class="slot-hour">${h}</div>
+                <div class="slot-min">${m}</div>
+              </div>
+              <div style="flex:1">
+                <div style="font-weight:700;font-size:0.95rem;margin-bottom:4px">${sv ? sv.icone + ' ' + sv.nome : '—'}</div>
+                <div style="font-size:0.8rem;color:var(--text-2)">${cUser ? '👤 ' + cUser.nome : '—'} · ⏱ ${sv ? formatDuracao(sv.duracaoMin) : '—'}</div>
+              </div>
+              <div style="text-align:right">
+                ${statusBadge(ag.status)}
+                ${sv ? `<div style="font-weight:800;color:var(--gold-light);margin-top:6px;font-size:0.9rem">${formatMoeda(sv.valor)}</div>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      `;
+    }).join('');
+  }
+
+  render();
+</script>
+</body>
+</html>

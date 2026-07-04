@@ -1,0 +1,9 @@
+-----------------------------
+Marca: volvo
+Modelo: edf
+Cor: ffed
+Cilindrada: 2232
+Ano de aquisicao: 3233
+Matricula: 3322
+Valor da diaria: 233.00
+-----------------------------

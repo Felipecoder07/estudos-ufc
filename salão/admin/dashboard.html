@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BarberOS — Dashboard</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <style>
+    .stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 24px; }
+    .revenue-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-bottom: 24px; }
+    .bottom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    .revenue-card {
+      background: var(--surface);
+      border: 1px solid var(--border-2);
+      border-radius: var(--radius);
+      padding: 24px;
+      text-align: center;
+    }
+    .revenue-label { font-size: 0.72rem; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px; }
+    .revenue-value { font-size: 1.6rem; font-weight: 900; color: var(--gold-light); letter-spacing: -0.03em; }
+    .revenue-sub { font-size: 0.75rem; color: var(--text-3); margin-top: 4px; }
+
+    .today-list { display: flex; flex-direction: column; gap: 10px; }
+    .today-item {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border-2);
+      transition: border-color var(--transition);
+    }
+    .today-item:hover { border-color: var(--border); }
+    .today-time { font-size: 0.8rem; font-weight: 700; color: var(--gold-light); min-width: 40px; }
+    .today-info { flex: 1; }
+    .today-service { font-size: 0.875rem; font-weight: 600; }
+    .today-client { font-size: 0.75rem; color: var(--text-2); }
+
+    .topbar-barbers { display: flex; flex-direction: column; gap: 10px; }
+    .barber-perf-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .barber-perf-info { flex: 1; }
+    .barber-perf-name { font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
+    .barber-perf-sub { font-size: 0.75rem; color: var(--text-2); }
+
+    .quick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .qa-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border-2);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      text-align: center;
+      cursor: pointer;
+      transition: all var(--transition);
+      text-decoration: none;
+      display: block;
+    }
+    .qa-btn:hover { border-color: var(--gold); background: rgba(201,162,39,0.06); }
+    .qa-btn-icon { font-size: 1.4rem; margin-bottom: 6px; }
+    .qa-btn-label { font-size: 0.8rem; font-weight: 600; color: var(--text); }
+
+    @media (max-width: 1100px) { .stats-grid { grid-template-columns: repeat(2,1fr); } }
+    @media (max-width: 768px) { .revenue-grid, .bottom-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div class="page-with-sidebar">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-logo">💈</div>
+      <div>
+        <div class="sidebar-brand-text">BarberOS</div>
+        <div class="sidebar-brand-sub">Admin Panel</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Principal</div>
+      <a href="dashboard.html" class="active"><span class="nav-icon">📊</span> Dashboard</a>
+      <a href="agenda.html"><span class="nav-icon">📅</span> Agenda</a>
+
+      <div class="nav-section-label">Gestão</div>
+      <a href="barbeiros.html"><span class="nav-icon">✂️</span> Barbeiros</a>
+      <a href="servicos.html"><span class="nav-icon">💼</span> Serviços</a>
+      <a href="clientes.html"><span class="nav-icon">👥</span> Clientes</a>
+
+      <div class="nav-section-label">Financeiro</div>
+      <a href="financeiro.html"><span class="nav-icon">💰</span> Financeiro</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="avatar user-avatar" style="width:36px;height:36px;font-size:0.8rem"></div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name user-name"></div>
+          <div class="sidebar-user-role">Administrador</div>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="Auth.logout()">
+        <span>↩</span> Sair da conta
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main-content">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Dashboard <span class="gold-text">✨</span></h1>
+        <p id="today-label">Carregando...</p>
+      </div>
+      <a href="agenda.html" class="btn btn-primary">+ Novo Agendamento</a>
+    </div>
+    <div class="page-body">
+
+      <!-- KPIs -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon gold">📅</div>
+          <div class="stat-value" id="kpi-hoje">0</div>
+          <div class="stat-label">Agendamentos Hoje</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon blue">📆</div>
+          <div class="stat-value" id="kpi-semana">0</div>
+          <div class="stat-label">Esta Semana</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green">👥</div>
+          <div class="stat-value" id="kpi-clientes">0</div>
+          <div class="stat-label">Clientes Ativos</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon purple">✅</div>
+          <div class="stat-value" id="kpi-taxa">0%</div>
+          <div class="stat-label">Comparecimento</div>
+          <div class="progress-bar" style="margin-top:8px">
+            <div class="progress-fill" id="taxa-bar" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Receita -->
+      <div class="revenue-grid">
+        <div class="revenue-card">
+          <div class="revenue-label">💵 Receita Hoje</div>
+          <div class="revenue-value" id="rev-hoje">R$ 0</div>
+          <div class="revenue-sub">Pagamentos recebidos hoje</div>
+        </div>
+        <div class="revenue-card">
+          <div class="revenue-label">📈 Receita do Mês</div>
+          <div class="revenue-value" id="rev-mes">R$ 0</div>
+          <div class="revenue-sub" id="rev-mes-label">Este mês</div>
+        </div>
+        <div class="revenue-card">
+          <div class="revenue-label">🏆 Receita Anual</div>
+          <div class="revenue-value" id="rev-ano">R$ 0</div>
+          <div class="revenue-sub" id="rev-ano-label">Ano atual</div>
+        </div>
+      </div>
+
+      <!-- Bottom Grid -->
+      <div class="bottom-grid">
+        <!-- Agenda de Hoje -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="card-icon">📋</span> Agenda de Hoje</div>
+            <a href="agenda.html" style="font-size:0.8rem;color:var(--gold-light)">Ver tudo →</a>
+          </div>
+          <div class="today-list" id="today-list"></div>
+        </div>
+
+        <!-- Panel right -->
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <!-- Performance Barbeiros -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><span class="card-icon">✂️</span> Barbeiros</div>
+              <a href="barbeiros.html" style="font-size:0.8rem;color:var(--gold-light)">Gerenciar →</a>
+            </div>
+            <div class="topbar-barbers" id="barbers-perf"></div>
+          </div>
+
+          <!-- Quick Actions -->
+          <div class="card">
+            <div class="card-title" style="margin-bottom:14px"><span class="card-icon">⚡</span> Ações Rápidas</div>
+            <div class="quick-actions">
+              <a href="agenda.html" class="qa-btn">
+                <div class="qa-btn-icon">📅</div>
+                <div class="qa-btn-label">Nova Agenda</div>
+              </a>
+              <a href="barbeiros.html" class="qa-btn">
+                <div class="qa-btn-icon">✂️</div>
+                <div class="qa-btn-label">Barbeiros</div>
+              </a>
+              <a href="servicos.html" class="qa-btn">
+                <div class="qa-btn-icon">💼</div>
+                <div class="qa-btn-label">Serviços</div>
+              </a>
+              <a href="financeiro.html" class="qa-btn">
+                <div class="qa-btn-icon">💰</div>
+                <div class="qa-btn-label">Financeiro</div>
+              </a>
+            </div>
+          </div>
+
+          <!-- Serviços mais realizados -->
+          <div class="card">
+            <div class="card-title" style="margin-bottom:14px"><span class="card-icon">📊</span> Top Serviços</div>
+            <div id="top-servicos"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="../js/db.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+  if (!Auth.requirePerfil('admin')) {}
+  renderUserInfo();
+  setActiveNavLink();
+
+  const hoje = new Date();
+  document.getElementById('today-label').textContent =
+    formatData(hoje.toISOString(), {weekday:'long', day:'2-digit', month:'long', year:'numeric'});
+  document.getElementById('rev-mes-label').textContent = nomeMes(hoje.getMonth()) + ' ' + hoje.getFullYear();
+  document.getElementById('rev-ano-label').textContent = 'Ano ' + hoje.getFullYear();
+
+  const stats = DB.getDashboardStats();
+
+  // KPIs with animation
+  function animateNumber(el, target, prefix='', suffix='') {
+    let current = 0;
+    const step = Math.max(1, Math.floor(target / 30));
+    const timer = setInterval(() => {
+      current = Math.min(current + step, target);
+      el.textContent = prefix + current + suffix;
+      if (current >= target) clearInterval(timer);
+    }, 30);
+  }
+
+  animateNumber(document.getElementById('kpi-hoje'), stats.agendamentosHoje);
+  animateNumber(document.getElementById('kpi-semana'), stats.agendamentosSemana);
+  animateNumber(document.getElementById('kpi-clientes'), stats.clientesCadastrados);
+  document.getElementById('kpi-taxa').textContent = stats.taxaComparecimento + '%';
+  document.getElementById('taxa-bar').style.width = stats.taxaComparecimento + '%';
+
+  document.getElementById('rev-hoje').textContent = formatMoeda(stats.receitaHoje);
+  document.getElementById('rev-mes').textContent = formatMoeda(stats.receitaMes);
+  document.getElementById('rev-ano').textContent = formatMoeda(stats.receitaAno);
+
+  // Agenda de hoje
+  const hojeStr = hojeISO();
+  const agsHoje = DB.getAgendamentos()
+    .filter(a => a.dataHora.startsWith(hojeStr) && a.status !== 'cancelado')
+    .sort((a,b) => new Date(a.dataHora) - new Date(b.dataHora));
+
+  const todayList = document.getElementById('today-list');
+  if (agsHoje.length === 0) {
+    todayList.innerHTML = '<div class="empty-state" style="padding:30px 0"><div class="empty-state-icon">📅</div><div class="empty-state-text">Nenhum agendamento hoje</div></div>';
+  } else {
+    todayList.innerHTML = agsHoje.slice(0, 6).map(ag => {
+      const sv = DB.getServicoById(ag.servicoId);
+      const barbeiro = DB.getBarbeiroById(ag.barbeiroId);
+      const bUser = barbeiro ? DB.getUsuarioById(barbeiro.usuarioId) : null;
+      const cliente = DB.getClienteById(ag.clienteId);
+      const cUser = cliente ? DB.getUsuarioById(cliente.usuarioId) : null;
+      return `
+        <div class="today-item">
+          <div class="today-time">${formatHora(ag.dataHora)}</div>
+          <div class="today-info">
+            <div class="today-service">${sv ? sv.icone + ' ' + sv.nome : '—'}</div>
+            <div class="today-client">${cUser ? cUser.nome : '—'} · ${bUser ? bUser.nome : '—'}</div>
+          </div>
+          ${statusBadge(ag.status)}
+        </div>
+      `;
+    }).join('');
+  }
+
+  // Barbeiros performance
+  const barberPerf = DB.getFaturamentoPorBarbeiro();
+  const maxAtend = Math.max(...barberPerf.map(b => b.totalAtendimentos), 1);
+  document.getElementById('barbers-perf').innerHTML = barberPerf.map(b => `
+    <div class="barber-perf-row">
+      <div class="avatar" style="width:36px;height:36px;font-size:0.8rem">${getIniciais(b.nome)}</div>
+      <div class="barber-perf-info">
+        <div class="barber-perf-name">${b.nome}</div>
+        <div class="progress-bar">
+          <div class="progress-fill" style="width:${(b.totalAtendimentos/maxAtend*100)}%"></div>
+        </div>
+      </div>
+      <div style="font-size:0.8rem;font-weight:700;color:var(--gold-light);min-width:30px;text-align:right">${b.totalAtendimentos}</div>
+    </div>
+  `).join('');
+
+  // Top serviços
+  const topSvs = DB.getServicosMaisRealizados().slice(0, 5);
+  const maxSv = Math.max(...topSvs.map(s => s.quantidade), 1);
+  document.getElementById('top-servicos').innerHTML = topSvs.map(s => `
+    <div class="chart-bar-row">
+      <div class="chart-bar-label" style="min-width:120px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${s.icone} ${s.nome}</div>
+      <div class="chart-bar-wrap"><div class="chart-bar-fill" style="width:${(s.quantidade/maxSv*100)}%"></div></div>
+      <div class="chart-bar-value">${s.quantidade}×</div>
+    </div>
+  `).join('');
+</script>
+</body>
+</html>

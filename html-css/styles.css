@@ -1,0 +1,38 @@
+*{
+    margin: 0;
+    padding: 0;
+}
+.formsContainer{
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+.formulario{
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    width: 560px;
+    height: 460px;
+    background-color: rgb(39, 39, 39);
+    gap: 12px;
+    border-radius: 12px;
+    box-shadow: 0 0 20px 0;
+}
+
+.campoTexto{
+    width: 420px;
+    height: 40px;
+    padding: 0 0 0 12px;
+    border-radius: 12px;
+    border: none;
+    font-size: 22px;
+}
+
+.botao{
+    width: 300px;
+    height: 40px;
+    border-radius: 12px;
+    border: none;
+    font-size: 22px;
+}

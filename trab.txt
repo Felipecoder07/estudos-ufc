@@ -1,0 +1,57 @@
+1. Planejamento e Estruturação do Sistema:
+Definição das Estruturas de Dados:
+Planeje as estruturas necessárias para representar automóveis, clientes e alugueis.
+Regras de Negócio:
+Estabeleça as regras que garantem a integridade dos dados (e.g., um automóvel só pode ser alugado se existir e estiver disponível).
+
+
+2. Implementação das Funcionalidades Básicas:
+Cadastro de Automóveis e Clientes:
+Implemente as funcionalidades para inserir, alterar e remover informações sobre automóveis e clientes.
+Cadastro de Alugueis:
+Desenvolva as operações para gerenciar os alugueis, garantindo que as datas e a disponibilidade dos automóveis sejam válidas.
+
+
+3. Validação e Integridade dos Dados:
+Verificação de Disponibilidade:
+Assegure que um automóvel não possa ser alugado se já estiver alugado.
+Validação de Datas:
+Implemente a verificação para garantir que a data de fim de um aluguel não seja anterior à data de início.
+
+
+4. Cálculo do Valor a Pagar:
+Cálculo Automático:
+Programe o sistema para calcular automaticamente o valor total do aluguel com base no número de dias e no valor diário do automóvel.
+
+
+5. Criação de Listagens e Pesquisas:
+Listagem de Automóveis:
+Crie listagens para visualizar os automóveis alugados, não alugados, e ordenados por data de entrega.
+Listagem de Clientes:
+Implemente a listagem dos clientes cadastrados.
+Funções de Pesquisa:
+Desenvolva mecanismos para buscar automóveis, clientes e alugueis por critérios específicos.
+
+
+6. Testes e Validação:
+Testes Funcionais:
+Realize testes para verificar se todas as funcionalidades estão funcionando corretamente.
+Correção de Bugs e Melhorias:
+Identifique e corrija possíveis problemas no sistema, e faça ajustes para melhorar a usabilidade e desempenho.
+
+
+7. Documentação:
+Manual de Uso:
+Documente como o sistema deve ser usado, incluindo instruções para todas as operações disponíveis.
+Comentários no Código:
+Adicione comentários ao código para facilitar a manutenção e futuras melhorias.
+
+
+
+
+
+
+
+
+
+

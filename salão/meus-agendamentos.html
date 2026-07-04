@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BarberOS — Meus Agendamentos</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <style>
+    body { background: var(--bg); }
+    .client-layout { display: flex; flex-direction: column; min-height: 100vh; }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border-2);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .topbar-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.2rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--gold-light), var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .topbar-nav { display: flex; gap: 4px; }
+    .topbar-nav a {
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-2);
+      transition: all var(--transition);
+    }
+    .topbar-nav a:hover { color: var(--text); background: var(--surface-2); }
+    .topbar-nav a.active { color: var(--gold-light); background: rgba(201,162,39,0.08); }
+    .topbar-user { display: flex; align-items: center; gap: 10px; }
+    .topbar-user-name { font-size: 0.85rem; font-weight: 600; }
+
+    .client-body { flex: 1; max-width: 900px; width: 100%; margin: 0 auto; padding: 32px 24px; }
+
+    .welcome-banner {
+      background: linear-gradient(135deg, rgba(201,162,39,0.12), rgba(201,162,39,0.04));
+      border: 1px solid rgba(201,162,39,0.2);
+      border-radius: var(--radius-lg);
+      padding: 24px 28px;
+      margin-bottom: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .welcome-title { font-size: 1.3rem; font-weight: 800; margin-bottom: 4px; }
+    .welcome-points {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(201,162,39,0.15);
+      border: 1px solid rgba(201,162,39,0.25);
+      border-radius: 999px;
+      padding: 6px 16px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--gold-light);
+    }
+
+    .ag-filters { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+    .filter-chip {
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border: 1px solid var(--border-2);
+      color: var(--text-2);
+      background: transparent;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+    .filter-chip:hover { border-color: var(--gold); color: var(--gold-light); }
+    .filter-chip.active { background: rgba(201,162,39,0.12); border-color: var(--gold); color: var(--gold-light); }
+
+    .ag-card {
+      background: var(--surface);
+      border: 1px solid var(--border-2);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 12px;
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      transition: all var(--transition);
+    }
+    .ag-card:hover { border-color: var(--border); }
+
+    .ag-date-block {
+      text-align: center;
+      background: var(--surface-2);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      min-width: 60px;
+      flex-shrink: 0;
+    }
+    .ag-date-day { font-size: 1.6rem; font-weight: 900; line-height: 1; color: var(--gold-light); }
+    .ag-date-month { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-3); font-weight: 600; }
+
+    .ag-info { flex: 1; }
+    .ag-service { font-size: 1rem; font-weight: 700; margin-bottom: 4px; }
+    .ag-meta { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+    .ag-meta-item { font-size: 0.8rem; color: var(--text-2); display: flex; align-items: center; gap: 4px; }
+    .ag-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+
+    .rating-stars { display: flex; gap: 4px; font-size: 1.2rem; cursor: pointer; }
+    .rating-stars .star { color: var(--border-2); transition: color var(--transition); }
+    .rating-stars .star:hover, .rating-stars .star.filled { color: var(--gold-light); }
+
+    @media (max-width: 600px) {
+      .topbar-nav { display: none; }
+      .ag-card { flex-direction: column; }
+      .welcome-banner { flex-direction: column; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+<div class="client-layout">
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="topbar-logo">💈 BarberOS</div>
+    <nav class="topbar-nav">
+      <a href="meus-agendamentos.html" class="active">Meus Agendamentos</a>
+      <a href="agendar.html">Agendar</a>
+    </nav>
+    <div class="topbar-user">
+      <div class="avatar user-avatar" style="width:34px;height:34px;font-size:0.75rem"></div>
+      <span class="topbar-user-name user-name"></span>
+      <button class="btn btn-ghost btn-sm" onclick="Auth.logout()">Sair</button>
+    </div>
+  </header>
+
+  <div class="client-body">
+    <!-- Welcome Banner -->
+    <div class="welcome-banner">
+      <div>
+        <div class="welcome-title">Olá, <span class="user-name text-gold"></span>! 👋</div>
+        <p class="text-muted text-sm">Acompanhe seus agendamentos e histórico de serviços</p>
+      </div>
+      <div>
+        <div class="welcome-points" id="points-display">⭐ 0 pontos</div>
+        <a href="agendar.html" class="btn btn-primary" style="margin-top:10px;display:flex">
+          + Novo Agendamento
+        </a>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="ag-filters">
+      <button class="filter-chip active" onclick="filterAgs('todos', this)">Todos</button>
+      <button class="filter-chip" onclick="filterAgs('pendente', this)">Pendentes</button>
+      <button class="filter-chip" onclick="filterAgs('confirmado', this)">Confirmados</button>
+      <button class="filter-chip" onclick="filterAgs('realizado', this)">Realizados</button>
+      <button class="filter-chip" onclick="filterAgs('cancelado', this)">Cancelados</button>
+    </div>
+
+    <div id="ag-list"></div>
+  </div>
+</div>
+
+<!-- Modal Avaliar -->
+<div class="modal-overlay" id="modal-avaliacao">
+  <div class="modal-content">
+    <div class="modal-header">
+      <div class="modal-title">⭐ Avaliar Atendimento</div>
+      <button class="modal-close" data-close-modal="modal-avaliacao">✕</button>
+    </div>
+    <input type="hidden" id="av-agendamento-id"/>
+    <input type="hidden" id="av-barbeiro-id"/>
+
+    <div class="form-group">
+      <label class="form-label">Atendimento</label>
+      <div class="rating-stars" id="stars-atendimento" data-field="atendimento"></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Qualidade do serviço</label>
+      <div class="rating-stars" id="stars-qualidade" data-field="qualidade"></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Pontualidade</label>
+      <div class="rating-stars" id="stars-pontualidade" data-field="pontualidade"></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Comentário (opcional)</label>
+      <textarea class="form-textarea" id="av-comentario" placeholder="Conte como foi sua experiência..."></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" data-close-modal="modal-avaliacao">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarAvaliacao()">Enviar Avaliação</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Reagendar -->
+<div class="modal-overlay" id="modal-reagendar">
+  <div class="modal-content">
+    <div class="modal-header">
+      <div class="modal-title">🗓 Reagendar</div>
+      <button class="modal-close" data-close-modal="modal-reagendar">✕</button>
+    </div>
+    <input type="hidden" id="reag-id"/>
+    <div class="form-group">
+      <label class="form-label">Nova data</label>
+      <input type="date" class="form-input" id="reag-data"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Novo horário</label>
+      <div class="time-slots" id="reag-horarios"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" data-close-modal="modal-reagendar">Cancelar</button>
+      <button class="btn btn-primary" onclick="confirmarReagendar()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/db.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/utils.js"></script>
+<script>
+  if (!Auth.requirePerfil('cliente')) {}
+
+  const session = Auth.getSession();
+  const cliente = DB.getClienteByUsuarioId(session.usuarioId);
+  let currentFilter = 'todos';
+  let selectedStars = { atendimento: 0, qualidade: 0, pontualidade: 0 };
+  let reagendarHorario = '';
+
+  renderUserInfo();
+
+  // Points
+  if (cliente) {
+    document.getElementById('points-display').textContent = `⭐ ${cliente.pontosFidelidade} pontos`;
+  }
+
+  function getAgs() {
+    if (!cliente) return [];
+    return DB.getAgendamentosByCliente(cliente.id)
+      .sort((a,b) => new Date(b.dataHora) - new Date(a.dataHora));
+  }
+
+  function filterAgs(status, btn) {
+    currentFilter = status;
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    renderList();
+  }
+
+  function renderList() {
+    const list = document.getElementById('ag-list');
+    let ags = getAgs();
+    if (currentFilter !== 'todos') ags = ags.filter(a => a.status === currentFilter);
+
+    if (ags.length === 0) {
+      list.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📅</div><div class="empty-state-text">Nenhum agendamento encontrado</div><a href="agendar.html" class="btn btn-primary mt-4">Fazer agendamento</a></div>`;
+      return;
+    }
+
+    list.innerHTML = ags.map(ag => {
+      const servico = DB.getServicoById(ag.servicoId);
+      const barbeiro = DB.getBarbeiroById(ag.barbeiroId);
+      const bUser = barbeiro ? DB.getUsuarioById(barbeiro.usuarioId) : null;
+      const dt = new Date(ag.dataHora);
+      const isPast = dt < new Date();
+      const temAvaliacao = DB.getAvaliacoes().some(a => a.agendamentoId === ag.id);
+      const isFuturo = !isPast && ag.status !== 'cancelado';
+
+      return `
+        <div class="ag-card animate-in">
+          <div class="ag-date-block">
+            <div class="ag-date-day">${dt.getDate().toString().padStart(2,'0')}</div>
+            <div class="ag-date-month">${nomeMes(dt.getMonth()).slice(0,3)}</div>
+          </div>
+          <div class="ag-info">
+            <div class="ag-service">${servico ? `${servico.icone} ${servico.nome}` : '—'}</div>
+            <div class="ag-meta">
+              <span class="ag-meta-item">🕐 ${formatHora(ag.dataHora)}</span>
+              <span class="ag-meta-item">✂️ ${bUser ? bUser.nome : '—'}</span>
+              ${servico ? `<span class="ag-meta-item">⏱ ${formatDuracao(servico.duracaoMin)}</span>` : ''}
+              ${servico ? `<span class="ag-meta-item">💰 ${formatMoeda(servico.valor)}</span>` : ''}
+            </div>
+            ${statusBadge(ag.status)}
+            <div class="ag-actions">
+              ${isFuturo ? `
+                <button class="btn btn-outline btn-sm" onclick="abrirReagendar('${ag.id}')">🗓 Reagendar</button>
+                <button class="btn btn-danger btn-sm" onclick="cancelarAg('${ag.id}')">Cancelar</button>
+              ` : ''}
+              ${ag.status === 'realizado' && !temAvaliacao ? `
+                <button class="btn btn-outline btn-sm" onclick="abrirAvaliacao('${ag.id}','${barbeiro ? barbeiro.id : ''}')">⭐ Avaliar</button>
+              ` : ''}
+              ${ag.status === 'realizado' && temAvaliacao ? `<span class="badge badge-gold">✓ Avaliado</span>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function cancelarAg(id) {
+    const ok = await confirmar('Deseja cancelar este agendamento?');
+    if (!ok) return;
+    DB.cancelarAgendamento(id);
+    toast('Agendamento cancelado.', 'warning');
+    renderList();
+  }
+
+  function abrirAvaliacao(agId, barbeiroId) {
+    document.getElementById('av-agendamento-id').value = agId;
+    document.getElementById('av-barbeiro-id').value = barbeiroId;
+    selectedStars = { atendimento: 0, qualidade: 0, pontualidade: 0 };
+    document.getElementById('av-comentario').value = '';
+    renderStars('atendimento');
+    renderStars('qualidade');
+    renderStars('pontualidade');
+    showModal('modal-avaliacao');
+  }
+
+  function renderStars(field) {
+    const container = document.getElementById(`stars-${field}`);
+    container.innerHTML = Array.from({length:5}, (_,i) => `
+      <span class="star ${i < selectedStars[field] ? 'filled' : ''}" 
+            onclick="setStars('${field}', ${i+1})" 
+            style="font-size:1.6rem;cursor:pointer">★</span>
+    `).join('');
+  }
+
+  function setStars(field, value) {
+    selectedStars[field] = value;
+    renderStars(field);
+  }
+
+  function salvarAvaliacao() {
+    const agId = document.getElementById('av-agendamento-id').value;
+    const bId = document.getElementById('av-barbeiro-id').value;
+    if (!selectedStars.atendimento || !selectedStars.qualidade || !selectedStars.pontualidade) {
+      toast('Avalie todos os critérios!', 'warning');
+      return;
+    }
+    DB.addAvaliacao({
+      agendamentoId: agId,
+      clienteId: cliente.id,
+      barbeiroId: bId,
+      notaAtendimento: selectedStars.atendimento,
+      notaQualidade: selectedStars.qualidade,
+      notaPontualidade: selectedStars.pontualidade,
+      comentario: document.getElementById('av-comentario').value,
+    });
+    hideModal('modal-avaliacao');
+    toast('Avaliação enviada! Obrigado ✓', 'success');
+    renderList();
+  }
+
+  function abrirReagendar(agId) {
+    const ag = DB.getAgendamentoById(agId);
+    document.getElementById('reag-id').value = agId;
+    const minDate = new Date();
+    minDate.setDate(minDate.getDate() + 1);
+    const dataInput = document.getElementById('reag-data');
+    dataInput.min = dataISO(minDate);
+    dataInput.value = '';
+    document.getElementById('reag-horarios').innerHTML = '<p class="text-muted text-sm">Selecione uma data primeiro</p>';
+    reagendarHorario = '';
+
+    dataInput.onchange = () => {
+      const servico = DB.getServicoById(ag.servicoId);
+      const horarios = DB.getHorariosDisponiveis(ag.barbeiroId, dataInput.value, servico ? servico.duracaoMin : 30);
+      const cont = document.getElementById('reag-horarios');
+      if (horarios.length === 0) {
+        cont.innerHTML = '<p class="text-muted text-sm">Sem horários disponíveis nesta data</p>';
+        return;
+      }
+      reagendarHorario = '';
+      cont.innerHTML = horarios.map(h => `
+        <div class="time-slot" onclick="selectReagHorario(this,'${h}')">${h}</div>
+      `).join('');
+    };
+
+    showModal('modal-reagendar');
+  }
+
+  function selectReagHorario(el, h) {
+    document.querySelectorAll('#reag-horarios .time-slot').forEach(s => s.classList.remove('selected'));
+    el.classList.add('selected');
+    reagendarHorario = h;
+  }
+
+  function confirmarReagendar() {
+    const agId = document.getElementById('reag-id').value;
+    const data = document.getElementById('reag-data').value;
+    if (!data || !reagendarHorario) {
+      toast('Selecione data e horário', 'warning');
+      return;
+    }
+    const novaDataHora = new Date(`${data}T${reagendarHorario}:00`).toISOString();
+    DB.updateAgendamento(agId, { dataHora: novaDataHora, status: 'pendente' });
+    hideModal('modal-reagendar');
+    toast('Agendamento reagendado com sucesso!', 'success');
+    renderList();
+  }
+
+  setupModalClose();
+  renderList();
+</script>
+</body>
+</html>

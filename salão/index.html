@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BarberOS — Sistema de Agendamento para Barbearias</title>
+  <meta name="description" content="Sistema inteligente de agendamento para barbearias. Agende seu horário online com facilidade." />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    /* Landing specific */
+    body { overflow-x: hidden; }
+
+    .bg-mesh {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 50% at 20% 10%, rgba(201,162,39,0.07) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 40% at 80% 80%, rgba(168,85,247,0.06) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 60% at 50% 50%, rgba(59,130,246,0.04) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .hero {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Nav */
+    .nav {
+      padding: 20px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-mark {
+      width: 42px; height: 42px;
+      background: linear-gradient(135deg, var(--gold-light), var(--gold-dark));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem; font-weight: 900; color: #000;
+      box-shadow: 0 0 20px var(--gold-glow);
+    }
+
+    .logo-text {
+      font-size: 1.4rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--gold-light), var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -0.03em;
+    }
+
+    .logo-sub {
+      font-size: 0.6rem;
+      color: var(--text-3);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      margin-top: -2px;
+    }
+
+    .nav-actions { display: flex; gap: 10px; align-items: center; }
+
+    /* Hero Content */
+    .hero-content {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 80px;
+      padding: 40px;
+      max-width: 1200px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .hero-left { flex: 1; }
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(201,162,39,0.1);
+      border: 1px solid rgba(201,162,39,0.2);
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--gold-light);
+      letter-spacing: 0.05em;
+      margin-bottom: 20px;
+    }
+
+    .hero-title {
+      font-size: clamp(2.4rem, 5vw, 4rem);
+      font-weight: 900;
+      line-height: 1.08;
+      letter-spacing: -0.04em;
+      margin-bottom: 20px;
+    }
+
+    .hero-title .accent {
+      background: linear-gradient(135deg, var(--gold-light) 20%, var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-desc {
+      font-size: 1.05rem;
+      line-height: 1.7;
+      color: var(--text-2);
+      max-width: 480px;
+      margin-bottom: 36px;
+    }
+
+    .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+    .hero-stats {
+      display: flex;
+      gap: 28px;
+      margin-top: 40px;
+      padding-top: 28px;
+      border-top: 1px solid var(--border-2);
+    }
+
+    .hero-stat-value {
+      font-size: 1.6rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--gold-light), var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-stat-label { font-size: 0.75rem; color: var(--text-3); }
+
+    /* Login Card */
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 36px;
+      box-shadow: var(--shadow-lg), 0 0 60px rgba(201,162,39,0.08);
+      flex-shrink: 0;
+    }
+
+    .login-card-title {
+      font-size: 1.4rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .login-tabs {
+      display: flex;
+      gap: 4px;
+      margin: 20px 0;
+      background: var(--surface-2);
+      padding: 4px;
+      border-radius: var(--radius-sm);
+    }
+
+    .login-tab {
+      flex: 1;
+      padding: 8px;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-3);
+      background: transparent;
+      transition: all var(--transition);
+      text-align: center;
+    }
+
+    .login-tab.active {
+      background: var(--surface-3);
+      color: var(--gold-light);
+    }
+
+    .login-panel { display: none; }
+    .login-panel.active { display: block; }
+
+    .demo-accounts {
+      margin-top: 20px;
+      padding: 14px;
+      background: var(--surface-2);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-2);
+    }
+
+    .demo-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-3);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 8px;
+    }
+
+    .demo-item {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      padding: 4px 0;
+      border-bottom: 1px solid var(--border-2);
+    }
+    .demo-item:last-child { border-bottom: none; }
+    .demo-role { color: var(--gold-light); font-weight: 600; }
+    .demo-creds { color: var(--text-2); font-family: monospace; }
+
+    .demo-login-btn {
+      background: none;
+      border: none;
+      color: var(--gold-light);
+      font-size: 0.72rem;
+      cursor: pointer;
+      text-decoration: underline;
+      padding: 0;
+    }
+
+    /* Features Section */
+    .features-section {
+      position: relative;
+      z-index: 1;
+      padding: 80px 40px;
+      background: linear-gradient(180deg, transparent, rgba(201,162,39,0.03), transparent);
+    }
+
+    .section-title {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+    .section-title h2 { margin-bottom: 8px; }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 20px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border-2);
+      border-radius: var(--radius);
+      padding: 28px;
+      transition: all var(--transition);
+    }
+    .feature-card:hover { border-color: var(--border); transform: translateY(-3px); }
+
+    .feature-icon-wrap {
+      width: 50px; height: 50px;
+      background: linear-gradient(135deg, rgba(201,162,39,0.15), rgba(201,162,39,0.05));
+      border: 1px solid rgba(201,162,39,0.2);
+      border-radius: var(--radius-sm);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem;
+      margin-bottom: 16px;
+    }
+
+    .feature-title { font-size: 1rem; font-weight: 700; margin-bottom: 8px; }
+    .feature-desc { font-size: 0.85rem; color: var(--text-2); line-height: 1.6; }
+
+    /* Footer */
+    .footer {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 32px 40px;
+      border-top: 1px solid var(--border-2);
+      color: var(--text-3);
+      font-size: 0.8rem;
+    }
+
+    @media (max-width: 900px) {
+      .hero-content { flex-direction: column; gap: 40px; }
+      .hero-left { text-align: center; }
+      .hero-desc { margin: 0 auto 32px; }
+      .hero-actions { justify-content: center; }
+      .hero-stats { justify-content: center; }
+      .login-card { max-width: 100%; }
+      .nav { padding: 16px 20px; }
+      .features-section { padding: 60px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="bg-mesh"></div>
+
+<div class="hero">
+  <!-- Nav -->
+  <nav class="nav">
+    <div class="nav-logo">
+      <div class="logo-mark">💈</div>
+      <div>
+        <div class="logo-text">BarberOS</div>
+        <div class="logo-sub">Sistema de Gestão</div>
+      </div>
+    </div>
+    <div class="nav-actions">
+      <a href="cadastro.html" class="btn btn-ghost btn-sm">Criar conta</a>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <div class="hero-content">
+    <div class="hero-left animate-in">
+      <div class="hero-eyebrow">
+        <span>✨</span> Sistema Profissional para Barbearias
+      </div>
+      <h1 class="hero-title">
+        Gerencie sua<br/>
+        barbearia com<br/>
+        <span class="accent">inteligência</span>
+      </h1>
+      <p class="hero-desc">
+        Agendamentos online, controle financeiro, gestão de barbeiros
+        e relatórios completos — tudo em uma plataforma moderna e fácil de usar.
+      </p>
+      <div class="hero-actions">
+        <a href="cadastro.html" class="btn btn-primary btn-lg">
+          Começar gratuitamente →
+        </a>
+        <a href="#features" class="btn btn-outline btn-lg">Ver recursos</a>
+      </div>
+      <div class="hero-stats">
+        <div>
+          <div class="hero-stat-value">98%</div>
+          <div class="hero-stat-label">Taxa de satisfação</div>
+        </div>
+        <div>
+          <div class="hero-stat-value">3×</div>
+          <div class="hero-stat-label">Mais agendamentos</div>
+        </div>
+        <div>
+          <div class="hero-stat-value">0 fila</div>
+          <div class="hero-stat-label">No WhatsApp</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Login Card -->
+    <div class="login-card animate-in" style="animation-delay:0.1s">
+      <div class="login-card-title">Entrar na plataforma</div>
+      <p class="text-muted text-sm" style="margin-bottom:0">Acesse com sua conta</p>
+
+      <div class="login-tabs">
+        <button class="login-tab active" onclick="switchTab('login')">Entrar</button>
+        <button class="login-tab" onclick="switchTab('register')">Cadastrar</button>
+      </div>
+
+      <!-- Login Form -->
+      <div class="login-panel active" id="panel-login">
+        <form id="login-form" onsubmit="handleLogin(event)">
+          <div class="form-group">
+            <label class="form-label">E-mail</label>
+            <input type="email" class="form-input" id="login-email" placeholder="seu@email.com" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Senha</label>
+            <input type="password" class="form-input" id="login-senha" placeholder="••••••••" required />
+            <div class="form-error" id="login-error"></div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-full btn-lg" id="login-btn">
+            Entrar
+          </button>
+        </form>
+
+        <div class="demo-accounts">
+          <div class="demo-title">🔑 Contas de demonstração</div>
+          <div class="demo-item">
+            <span class="demo-role">Admin</span>
+            <span class="demo-creds">admin@barberos.com / admin123</span>
+            <button class="demo-login-btn" onclick="quickLogin('admin@barberos.com','admin123')">entrar</button>
+          </div>
+          <div class="demo-item">
+            <span class="demo-role">Barbeiro</span>
+            <span class="demo-creds">carlos@barberos.com / barber123</span>
+            <button class="demo-login-btn" onclick="quickLogin('carlos@barberos.com','barber123')">entrar</button>
+          </div>
+          <div class="demo-item">
+            <span class="demo-role">Cliente</span>
+            <span class="demo-creds">joao@email.com / 123456</span>
+            <button class="demo-login-btn" onclick="quickLogin('joao@email.com','123456')">entrar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Register Panel -->
+      <div class="login-panel" id="panel-register">
+        <form id="register-form" onsubmit="handleRegister(event)">
+          <div class="form-group">
+            <label class="form-label">Nome completo</label>
+            <input type="text" class="form-input" id="reg-nome" placeholder="Seu nome" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">E-mail</label>
+            <input type="email" class="form-input" id="reg-email" placeholder="seu@email.com" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Telefone</label>
+            <input type="tel" class="form-input" id="reg-telefone" placeholder="(11) 99999-9999" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Senha</label>
+            <input type="password" class="form-input" id="reg-senha" placeholder="Mínimo 6 caracteres" required minlength="6"/>
+            <div class="form-error" id="register-error"></div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-full btn-lg">
+            Criar conta grátis
+          </button>
+        </form>
+        <p class="text-xs text-muted text-center mt-4">
+          Já tem conta? <button onclick="switchTab('login')" style="background:none;border:none;color:var(--gold-light);cursor:pointer;font-size:inherit">Entrar</button>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Features -->
+<section class="features-section" id="features">
+  <div class="section-title">
+    <h2>Tudo que sua barbearia precisa</h2>
+    <p>Recursos completos para profissionais e negócios de sucesso</p>
+  </div>
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon-wrap">📅</div>
+      <div class="feature-title">Agendamento Online 24/7</div>
+      <div class="feature-desc">Clientes agendam a qualquer hora do dia, sem precisar ligar ou mandar mensagem no WhatsApp.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon-wrap">📊</div>
+      <div class="feature-title">Dashboard em Tempo Real</div>
+      <div class="feature-desc">Acompanhe agendamentos do dia, receita e taxa de comparecimento em um único painel.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon-wrap">💰</div>
+      <div class="feature-title">Controle Financeiro</div>
+      <div class="feature-desc">Registre pagamentos, acompanhe faturamento e relatórios por período ou barbeiro.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon-wrap">✂️</div>
+      <div class="feature-title">Gestão de Barbeiros</div>
+      <div class="feature-desc">Cadastre barbeiros, configure horários, dias de folga e comissões automaticamente.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon-wrap">⭐</div>
+      <div class="feature-title">Sistema de Avaliações</div>
+      <div class="feature-desc">Colete feedback dos clientes após cada atendimento e melhore continuamente.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon-wrap">🎁</div>
+      <div class="feature-title">Programa de Fidelidade</div>
+      <div class="feature-desc">Fidelize clientes com pontos, cashback e recompensas automáticas.</div>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <p>© 2024 BarberOS · Sistema de Gestão para Barbearias · Feito com ☕ e dedicação</p>
+</footer>
+
+<script src="js/db.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/utils.js"></script>
+<script>
+  // Redirect if already logged in
+  const session = Auth.getSession();
+  if (session) {
+    if (session.perfil === 'admin') window.location.href = 'admin/dashboard.html';
+    else if (session.perfil === 'barbeiro') window.location.href = 'barbeiro/agenda.html';
+    else window.location.href = 'meus-agendamentos.html';
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.login-tab').forEach((t, i) => {
+      t.classList.toggle('active', (tab === 'login' && i === 0) || (tab === 'register' && i === 1));
+    });
+    document.getElementById('panel-login').classList.toggle('active', tab === 'login');
+    document.getElementById('panel-register').classList.toggle('active', tab === 'register');
+  }
+
+  function handleLogin(e) {
+    e.preventDefault();
+    const email = document.getElementById('login-email').value;
+    const senha = document.getElementById('login-senha').value;
+    const errEl = document.getElementById('login-error');
+    const btn = document.getElementById('login-btn');
+
+    btn.textContent = 'Entrando...';
+    btn.disabled = true;
+
+    setTimeout(() => {
+      const result = Auth.login(email, senha);
+      if (!result.ok) {
+        errEl.textContent = result.erro;
+        errEl.classList.add('show');
+        btn.textContent = 'Entrar';
+        btn.disabled = false;
+      } else {
+        errEl.classList.remove('show');
+        redirectByPerfil(result.session.perfil);
+      }
+    }, 500);
+  }
+
+  function handleRegister(e) {
+    e.preventDefault();
+    const nome = document.getElementById('reg-nome').value.trim();
+    const email = document.getElementById('reg-email').value.trim();
+    const telefone = document.getElementById('reg-telefone').value.trim();
+    const senha = document.getElementById('reg-senha').value;
+    const errEl = document.getElementById('register-error');
+
+    if (DB.getUsuarioByEmail(email)) {
+      errEl.textContent = 'Este e-mail já está cadastrado.';
+      errEl.classList.add('show');
+      return;
+    }
+
+    const usuario = DB.addUsuario({ nome, email, telefone, senha, perfil: 'cliente' });
+    DB.addCliente({ usuarioId: usuario.id, dataNascimento: '' });
+    Auth.login(email, senha);
+    redirectByPerfil('cliente');
+  }
+
+  function quickLogin(email, senha) {
+    document.getElementById('login-email').value = email;
+    document.getElementById('login-senha').value = senha;
+    const result = Auth.login(email, senha);
+    if (result.ok) redirectByPerfil(result.session.perfil);
+  }
+
+  function redirectByPerfil(perfil) {
+    if (perfil === 'admin') window.location.href = 'admin/dashboard.html';
+    else if (perfil === 'barbeiro') window.location.href = 'barbeiro/agenda.html';
+    else window.location.href = 'meus-agendamentos.html';
+  }
+</script>
+</body>
+</html>

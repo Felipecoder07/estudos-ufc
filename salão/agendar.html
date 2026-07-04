@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BarberOS — Agendar Horário</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <style>
+    .booking-layout { max-width: 800px; margin: 0 auto; padding: 32px 24px; }
+    .booking-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 32px;
+    }
+    .booking-header h1 { font-size: 1.6rem; }
+    .booking-header a { color: var(--gold-light); font-size: 0.85rem; display:flex;align-items:center;gap:4px; }
+
+    .step-wrapper {
+      position: relative;
+      margin-bottom: 36px;
+    }
+
+    .step-panel { display: none; }
+    .step-panel.active { display: block; animation: fadeIn 0.3s ease; }
+
+    .step-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .step-subtitle { font-size: 0.85rem; color: var(--text-2); margin-bottom: 24px; }
+
+    .booking-summary {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-top: 24px;
+    }
+    .summary-title { font-size: 0.72rem; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 12px; }
+    .summary-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border-2); font-size: 0.875rem; }
+    .summary-row:last-child { border-bottom: none; }
+    .summary-row .label { color: var(--text-2); }
+    .summary-row .value { font-weight: 600; }
+    .summary-total { font-size: 1.1rem; font-weight: 800; color: var(--gold-light); }
+
+    .nav-btns { display: flex; gap: 12px; justify-content: space-between; margin-top: 28px; }
+
+    .date-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .date-nav-title { font-size: 1rem; font-weight: 700; }
+    .date-nav-btn { background: var(--surface-2); border: 1px solid var(--border-2); border-radius: var(--radius-sm); color: var(--text-2); width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all var(--transition); font-size: 0.9rem; }
+    .date-nav-btn:hover { border-color: var(--gold); color: var(--gold-light); }
+
+    .confirm-summary {
+      background: linear-gradient(135deg, rgba(201,162,39,0.1), rgba(201,162,39,0.04));
+      border: 1px solid rgba(201,162,39,0.25);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+    .confirm-icon { font-size: 3rem; text-align: center; margin-bottom: 12px; }
+    .confirm-title { font-size: 1.3rem; font-weight: 800; text-align: center; margin-bottom: 20px; }
+  </style>
+</head>
+<body style="background:var(--bg)">
+
+<!-- Topbar -->
+<header style="background:var(--surface);border-bottom:1px solid var(--border-2);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:60px;position:sticky;top:0;z-index:50">
+  <div style="font-size:1.2rem;font-weight:900;background:linear-gradient(135deg,var(--gold-light),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">💈 BarberOS</div>
+  <nav style="display:flex;gap:4px">
+    <a href="meus-agendamentos.html" style="padding:7px 14px;border-radius:var(--radius-sm);font-size:0.85rem;font-weight:500;color:var(--text-2)">Meus Agendamentos</a>
+    <a href="agendar.html" style="padding:7px 14px;border-radius:var(--radius-sm);font-size:0.85rem;font-weight:500;color:var(--gold-light);background:rgba(201,162,39,0.08)">Agendar</a>
+  </nav>
+  <div style="display:flex;align-items:center;gap:8px">
+    <div class="avatar user-avatar" style="width:34px;height:34px;font-size:0.75rem"></div>
+    <button class="btn btn-ghost btn-sm" onclick="Auth.logout()">Sair</button>
+  </div>
+</header>
+
+<div class="booking-layout">
+  <div class="booking-header">
+    <div>
+      <h1>Agendar Horário</h1>
+      <p class="text-muted text-sm">Escolha o serviço, barbeiro e horário de sua preferência</p>
+    </div>
+    <a href="meus-agendamentos.html">← Voltar</a>
+  </div>
+
+  <!-- Steps Indicator -->
+  <div class="steps-indicator" style="margin-bottom:36px">
+    <div class="step-item">
+      <div style="position:relative">
+        <div class="step-circle done" id="step-dot-1">1
+          <div class="step-label">Serviço</div>
+        </div>
+      </div>
+    </div>
+    <div class="step-connector" id="conn-1"></div>
+    <div class="step-item">
+      <div style="position:relative">
+        <div class="step-circle" id="step-dot-2">2
+          <div class="step-label">Barbeiro</div>
+        </div>
+      </div>
+    </div>
+    <div class="step-connector" id="conn-2"></div>
+    <div class="step-item">
+      <div style="position:relative">
+        <div class="step-circle" id="step-dot-3">3
+          <div class="step-label">Data</div>
+        </div>
+      </div>
+    </div>
+    <div class="step-connector" id="conn-3"></div>
+    <div class="step-item">
+      <div style="position:relative">
+        <div class="step-circle" id="step-dot-4">4
+          <div class="step-label">Horário</div>
+        </div>
+      </div>
+    </div>
+    <div class="step-connector" id="conn-4"></div>
+    <div class="step-item">
+      <div style="position:relative">
+        <div class="step-circle" id="step-dot-5">5
+          <div class="step-label">Confirmar</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 1: Serviço -->
+  <div class="step-panel active" id="step-1">
+    <div class="step-title">Escolha o serviço</div>
+    <div class="step-subtitle">Selecione o que você deseja fazer hoje</div>
+    <div id="servicos-list"></div>
+    <div class="nav-btns">
+      <div></div>
+      <button class="btn btn-primary" onclick="goStep(2)" id="btn-next-1" disabled>Próximo →</button>
+    </div>
+  </div>
+
+  <!-- Step 2: Barbeiro -->
+  <div class="step-panel" id="step-2">
+    <div class="step-title">Escolha o barbeiro</div>
+    <div class="step-subtitle">Selecione o profissional de sua preferência</div>
+    <div class="grid grid-3" id="barbeiros-list" style="margin-bottom:16px"></div>
+    <div class="nav-btns">
+      <button class="btn btn-ghost" onclick="goStep(1)">← Voltar</button>
+      <button class="btn btn-primary" onclick="goStep(3)" id="btn-next-2" disabled>Próximo →</button>
+    </div>
+  </div>
+
+  <!-- Step 3: Data -->
+  <div class="step-panel" id="step-3">
+    <div class="step-title">Escolha a data</div>
+    <div class="step-subtitle">Selecione o dia desejado no calendário</div>
+    <div class="card">
+      <div class="date-nav">
+        <button class="date-nav-btn" onclick="changeMonth(-1)">‹</button>
+        <div class="date-nav-title" id="cal-title"></div>
+        <button class="date-nav-btn" onclick="changeMonth(1)">›</button>
+      </div>
+      <div class="calendar-grid" id="cal-days-names"></div>
+      <div class="calendar-grid" id="cal-days" style="gap:4px;margin-top:4px"></div>
+    </div>
+    <div class="nav-btns">
+      <button class="btn btn-ghost" onclick="goStep(2)">← Voltar</button>
+      <button class="btn btn-primary" onclick="goStep(4)" id="btn-next-3" disabled>Próximo →</button>
+    </div>
+  </div>
+
+  <!-- Step 4: Horário -->
+  <div class="step-panel" id="step-4">
+    <div class="step-title">Escolha o horário</div>
+    <div class="step-subtitle">Horários disponíveis para a data selecionada</div>
+    <div class="time-slots" id="time-slots-list"></div>
+    <div class="nav-btns">
+      <button class="btn btn-ghost" onclick="goStep(3)">← Voltar</button>
+      <button class="btn btn-primary" onclick="goStep(5)" id="btn-next-4" disabled>Próximo →</button>
+    </div>
+  </div>
+
+  <!-- Step 5: Confirmação -->
+  <div class="step-panel" id="step-5">
+    <div class="step-title">Confirmar agendamento</div>
+    <div class="step-subtitle">Revise os detalhes antes de confirmar</div>
+    <div class="confirm-summary" id="confirm-summary"></div>
+    <div class="nav-btns">
+      <button class="btn btn-ghost" onclick="goStep(4)">← Voltar</button>
+      <button class="btn btn-primary btn-lg" onclick="confirmarAgendamento()" id="btn-confirmar">
+        ✓ Confirmar Agendamento
+      </button>
+    </div>
+  </div>
+</div>
+
+<script src="js/db.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/utils.js"></script>
+<script>
+  if (!Auth.requirePerfil('cliente')) {}
+
+  const session = Auth.getSession();
+  const cliente = DB.getClienteByUsuarioId(session.usuarioId);
+  renderUserInfo();
+
+  let booking = { servicoId: null, barbeiroId: null, data: null, horario: null };
+  let calendarDate = new Date();
+  calendarDate.setDate(1);
+  let currentStep = 1;
+
+  // ── Step 1: Serviços ──────────────────────────────────────────────────────
+  function renderServicos() {
+    const list = document.getElementById('servicos-list');
+    const servicos = DB.getServicos().filter(s => s.ativo);
+    list.innerHTML = servicos.map(s => `
+      <div class="service-card" id="sv-${s.id}" onclick="selectServico('${s.id}')">
+        <div class="service-emoji">${s.icone}</div>
+        <div class="service-info">
+          <div class="service-name">${s.nome}</div>
+          <div class="service-desc">${s.descricao}</div>
+          <div class="service-meta">
+            <span class="service-price">${formatMoeda(s.valor)}</span>
+            <span class="service-duration">⏱ ${formatDuracao(s.duracaoMin)}</span>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function selectServico(id) {
+    booking.servicoId = id;
+    booking.barbeiroId = null;
+    booking.data = null;
+    booking.horario = null;
+    document.querySelectorAll('.service-card').forEach(c => c.classList.remove('selected'));
+    document.getElementById(`sv-${id}`).classList.add('selected');
+    document.getElementById('btn-next-1').disabled = false;
+  }
+
+  // ── Step 2: Barbeiros ─────────────────────────────────────────────────────
+  function renderBarbeiros() {
+    const list = document.getElementById('barbeiros-list');
+    const barbeiros = DB.getBarbeiros().filter(b => b.status === 'ativo');
+    list.innerHTML = barbeiros.map(b => {
+      const u = DB.getUsuarioById(b.usuarioId);
+      const avaliacoes = DB.getAvaliacoes().filter(a => a.barbeiroId === b.id);
+      const media = avaliacoes.length ? (avaliacoes.reduce((s,a) => s + (a.notaAtendimento+a.notaQualidade+a.notaPontualidade)/3, 0) / avaliacoes.length).toFixed(1) : null;
+      return `
+        <div class="barber-card" id="br-${b.id}" onclick="selectBarbeiro('${b.id}')">
+          <div class="avatar" style="width:60px;height:60px;font-size:1.4rem">${getIniciais(u ? u.nome : '?')}</div>
+          <div class="barber-name">${u ? u.nome : '—'}</div>
+          <div class="barber-specialty">${b.especialidade}</div>
+          ${media ? `<div class="barber-rating">★ ${media} (${avaliacoes.length})</div>` : '<div class="barber-rating text-muted">Sem avaliações</div>'}
+        </div>
+      `;
+    }).join('');
+  }
+
+  function selectBarbeiro(id) {
+    booking.barbeiroId = id;
+    booking.data = null;
+    booking.horario = null;
+    document.querySelectorAll('.barber-card').forEach(c => c.classList.remove('selected'));
+    document.getElementById(`br-${id}`).classList.add('selected');
+    document.getElementById('btn-next-2').disabled = false;
+  }
+
+  // ── Step 3: Calendário ────────────────────────────────────────────────────
+  function renderCalendar() {
+    const dias = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+    document.getElementById('cal-days-names').innerHTML = dias.map(d => `<div class="calendar-day-name">${d}</div>`).join('');
+    document.getElementById('cal-title').textContent = `${nomeMes(calendarDate.getMonth())} ${calendarDate.getFullYear()}`;
+
+    const year = calendarDate.getFullYear();
+    const month = calendarDate.getMonth();
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const daysInPrevMonth = new Date(year, month, 0).getDate();
+    const hoje = new Date();
+    hoje.setHours(0,0,0,0);
+
+    let html = '';
+    // Prev month days
+    for (let i = firstDay - 1; i >= 0; i--) {
+      html += `<div class="calendar-day other-month disabled">${daysInPrevMonth - i}</div>`;
+    }
+    // Current month
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dt = new Date(year, month, d);
+      dt.setHours(0,0,0,0);
+      const isPast = dt < hoje;
+      const isToday = dt.getTime() === hoje.getTime();
+      const dayStr = dataISO(dt);
+      const isSelected = booking.data === dayStr;
+
+      // Check if barbeiro works this day
+      const barbeiro = DB.getBarbeiroById(booking.barbeiroId);
+      const diaSemana = dt.getDay();
+      const trabalhaNoDia = barbeiro && barbeiro.diasTrabalho.includes(diaSemana);
+
+      const cls = [
+        'calendar-day',
+        isPast ? 'disabled' : '',
+        isToday ? 'today' : '',
+        isSelected ? 'selected' : '',
+        (!trabalhaNoDia && !isPast) ? 'disabled' : '',
+      ].filter(Boolean).join(' ');
+
+      html += `<div class="${cls}" ${!isPast && trabalhaNoDia ? `onclick="selectData('${dayStr}')"` : ''}>${d}</div>`;
+    }
+    // Next month fill
+    const total = firstDay + daysInMonth;
+    const remaining = total % 7 === 0 ? 0 : 7 - (total % 7);
+    for (let i = 1; i <= remaining; i++) {
+      html += `<div class="calendar-day other-month disabled">${i}</div>`;
+    }
+
+    document.getElementById('cal-days').innerHTML = html;
+  }
+
+  function changeMonth(dir) {
+    calendarDate.setMonth(calendarDate.getMonth() + dir);
+    const hoje = new Date();
+    if (calendarDate.getFullYear() < hoje.getFullYear() || (calendarDate.getFullYear() === hoje.getFullYear() && calendarDate.getMonth() < hoje.getMonth())) {
+      calendarDate.setMonth(hoje.getMonth());
+      calendarDate.setFullYear(hoje.getFullYear());
+    }
+    renderCalendar();
+  }
+
+  function selectData(dateStr) {
+    booking.data = dateStr;
+    booking.horario = null;
+    renderCalendar();
+    document.getElementById('btn-next-3').disabled = false;
+  }
+
+  // ── Step 4: Horários ──────────────────────────────────────────────────────
+  function renderHorarios() {
+    const servico = DB.getServicoById(booking.servicoId);
+    const horarios = DB.getHorariosDisponiveis(booking.barbeiroId, booking.data, servico ? servico.duracaoMin : 30);
+    const cont = document.getElementById('time-slots-list');
+    if (horarios.length === 0) {
+      cont.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🕐</div><div class="empty-state-text">Sem horários disponíveis nesta data</div></div>';
+      return;
+    }
+    booking.horario = null;
+    document.getElementById('btn-next-4').disabled = true;
+    cont.innerHTML = horarios.map(h => `
+      <div class="time-slot" onclick="selectHorario(this,'${h}')">${h}</div>
+    `).join('');
+  }
+
+  function selectHorario(el, h) {
+    document.querySelectorAll('.time-slot').forEach(s => s.classList.remove('selected'));
+    el.classList.add('selected');
+    booking.horario = h;
+    document.getElementById('btn-next-4').disabled = false;
+  }
+
+  // ── Step 5: Confirmação ───────────────────────────────────────────────────
+  function renderConfirm() {
+    const servico = DB.getServicoById(booking.servicoId);
+    const barbeiro = DB.getBarbeiroById(booking.barbeiroId);
+    const bUser = barbeiro ? DB.getUsuarioById(barbeiro.usuarioId) : null;
+    const dt = new Date(`${booking.data}T${booking.horario}:00`);
+
+    document.getElementById('confirm-summary').innerHTML = `
+      <div class="confirm-icon">✅</div>
+      <div class="confirm-title">Resumo do Agendamento</div>
+      <div class="summary-row"><span class="label">Serviço</span><span class="value">${servico ? servico.icone + ' ' + servico.nome : '—'}</span></div>
+      <div class="summary-row"><span class="label">Barbeiro</span><span class="value">✂️ ${bUser ? bUser.nome : '—'}</span></div>
+      <div class="summary-row"><span class="label">Data</span><span class="value">📅 ${formatData(dt.toISOString(), {weekday:'long', day:'2-digit', month:'long', year:'numeric'})}</span></div>
+      <div class="summary-row"><span class="label">Horário</span><span class="value">🕐 ${booking.horario}</span></div>
+      <div class="summary-row"><span class="label">Duração estimada</span><span class="value">⏱ ${servico ? formatDuracao(servico.duracaoMin) : '—'}</span></div>
+      <div class="summary-row"><span class="label">Valor</span><span class="value summary-total">${servico ? formatMoeda(servico.valor) : '—'}</span></div>
+    `;
+  }
+
+  // ── Navigation ─────────────────────────────────────────────────────────────
+  function goStep(n) {
+    if (n === 2) renderBarbeiros();
+    if (n === 3) renderCalendar();
+    if (n === 4) renderHorarios();
+    if (n === 5) renderConfirm();
+
+    document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById(`step-${n}`).classList.add('active');
+
+    // Update indicators
+    for (let i = 1; i <= 5; i++) {
+      const dot = document.getElementById(`step-dot-${i}`);
+      dot.classList.remove('active', 'done');
+      if (i < n) dot.classList.add('done');
+      else if (i === n) dot.classList.add('active');
+    }
+    for (let i = 1; i <= 4; i++) {
+      const conn = document.getElementById(`conn-${i}`);
+      conn.classList.toggle('done', i < n);
+    }
+    currentStep = n;
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  }
+
+  function confirmarAgendamento() {
+    if (!cliente) { toast('Erro: cliente não encontrado', 'error'); return; }
+    const btn = document.getElementById('btn-confirmar');
+    btn.disabled = true;
+    btn.textContent = 'Aguarde...';
+
+    const dataHora = new Date(`${booking.data}T${booking.horario}:00`).toISOString();
+    DB.addAgendamento({
+      clienteId: cliente.id,
+      barbeiroId: booking.barbeiroId,
+      servicoId: booking.servicoId,
+      dataHora,
+      formaPagamento: '',
+    });
+
+    setTimeout(() => {
+      toast('Agendamento realizado com sucesso! ✓', 'success');
+      setTimeout(() => window.location.href = 'meus-agendamentos.html', 1500);
+    }, 600);
+  }
+
+  renderServicos();
+</script>
+</body>
+</html>

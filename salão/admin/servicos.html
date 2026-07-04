@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BarberOS — Serviços</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+</head>
+<body>
+<div class="page-with-sidebar">
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-logo">💈</div>
+      <div><div class="sidebar-brand-text">BarberOS</div><div class="sidebar-brand-sub">Admin Panel</div></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Principal</div>
+      <a href="dashboard.html"><span class="nav-icon">📊</span> Dashboard</a>
+      <a href="agenda.html"><span class="nav-icon">📅</span> Agenda</a>
+      <div class="nav-section-label">Gestão</div>
+      <a href="barbeiros.html"><span class="nav-icon">✂️</span> Barbeiros</a>
+      <a href="servicos.html" class="active"><span class="nav-icon">💼</span> Serviços</a>
+      <a href="clientes.html"><span class="nav-icon">👥</span> Clientes</a>
+      <div class="nav-section-label">Financeiro</div>
+      <a href="financeiro.html"><span class="nav-icon">💰</span> Financeiro</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="avatar user-avatar" style="width:36px;height:36px;font-size:0.8rem"></div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name user-name"></div>
+          <div class="sidebar-user-role">Administrador</div>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="Auth.logout()">↩ Sair da conta</button>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Serviços</h1>
+        <p>Gerencie os serviços oferecidos pela barbearia</p>
+      </div>
+      <button class="btn btn-primary" onclick="abrirModal()">+ Novo Serviço</button>
+    </div>
+    <div class="page-body">
+      <div class="table-wrap">
+        <table id="servicos-table">
+          <thead>
+            <tr>
+              <th>Serviço</th>
+              <th>Descrição</th>
+              <th>Valor</th>
+              <th>Duração</th>
+              <th>Realizados</th>
+              <th>Status</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="servicos-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal-servico">
+  <div class="modal-content">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Novo Serviço</div>
+      <button class="modal-close" data-close-modal="modal-servico">✕</button>
+    </div>
+    <input type="hidden" id="edit-id"/>
+    <div class="form-group">
+      <label class="form-label">Nome do serviço*</label>
+      <input type="text" class="form-input" id="f-nome" placeholder="Ex: Corte Masculino"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Ícone (emoji)</label>
+      <input type="text" class="form-input" id="f-icone" placeholder="✂️" maxlength="4"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Descrição</label>
+      <textarea class="form-textarea" id="f-descricao" placeholder="Descreva o serviço..."></textarea>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Valor (R$)*</label>
+        <input type="number" class="form-input" id="f-valor" placeholder="0.00" min="0" step="0.01"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Duração (minutos)*</label>
+        <input type="number" class="form-input" id="f-duracao" placeholder="30" min="5" step="5"/>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Status</label>
+      <select class="form-select" id="f-status">
+        <option value="true">Ativo</option>
+        <option value="false">Inativo</option>
+      </select>
+    </div>
+    <div class="form-error" id="form-error"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" data-close-modal="modal-servico">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarServico()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/db.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+  if (!Auth.requirePerfil('admin')) {}
+  renderUserInfo(); setActiveNavLink();
+
+  function renderTable() {
+    const tbody = document.getElementById('servicos-body');
+    const servicos = DB.getServicos();
+    if (servicos.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text-3)">Nenhum serviço cadastrado</td></tr>';
+      return;
+    }
+    const ags = DB.getAgendamentos().filter(a => a.status === 'realizado');
+    tbody.innerHTML = servicos.map(s => {
+      const count = ags.filter(a => a.servicoId === s.id).length;
+      return `
+        <tr>
+          <td><span style="font-size:1.2rem">${s.icone}</span> <strong>${s.nome}</strong></td>
+          <td style="color:var(--text-2);max-width:200px">${s.descricao || '—'}</td>
+          <td><span class="text-gold" style="font-weight:700">${formatMoeda(s.valor)}</span></td>
+          <td>${formatDuracao(s.duracaoMin)}</td>
+          <td><span class="badge badge-info">${count}×</span></td>
+          <td><span class="badge ${s.ativo ? 'badge-success' : 'badge-secondary'}">${s.ativo ? 'Ativo' : 'Inativo'}</span></td>
+          <td>
+            <div style="display:flex;gap:6px">
+              <button class="btn btn-outline btn-sm" onclick="editar('${s.id}')">✏️</button>
+              <button class="btn btn-danger btn-sm" onclick="excluir('${s.id}')">🗑</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function abrirModal(id = null) {
+    document.getElementById('edit-id').value = id || '';
+    document.getElementById('modal-title').textContent = id ? 'Editar Serviço' : 'Novo Serviço';
+    document.getElementById('form-error').classList.remove('show');
+    if (!id) {
+      ['f-nome','f-icone','f-descricao','f-valor','f-duracao'].forEach(f => document.getElementById(f).value = '');
+      document.getElementById('f-icone').value = '✂️';
+      document.getElementById('f-duracao').value = '30';
+      document.getElementById('f-status').value = 'true';
+    }
+    showModal('modal-servico');
+  }
+
+  function editar(id) {
+    const s = DB.getServicoById(id);
+    document.getElementById('edit-id').value = id;
+    document.getElementById('modal-title').textContent = 'Editar Serviço';
+    document.getElementById('f-nome').value = s.nome;
+    document.getElementById('f-icone').value = s.icone;
+    document.getElementById('f-descricao').value = s.descricao;
+    document.getElementById('f-valor').value = s.valor;
+    document.getElementById('f-duracao').value = s.duracaoMin;
+    document.getElementById('f-status').value = String(s.ativo);
+    showModal('modal-servico');
+  }
+
+  function salvarServico() {
+    const id = document.getElementById('edit-id').value;
+    const nome = document.getElementById('f-nome').value.trim();
+    const icone = document.getElementById('f-icone').value.trim() || '✂️';
+    const descricao = document.getElementById('f-descricao').value.trim();
+    const valor = parseFloat(document.getElementById('f-valor').value);
+    const duracao = parseInt(document.getElementById('f-duracao').value);
+    const ativo = document.getElementById('f-status').value === 'true';
+    const errEl = document.getElementById('form-error');
+
+    if (!nome || isNaN(valor) || isNaN(duracao)) {
+      errEl.textContent = 'Preencha nome, valor e duração.'; errEl.classList.add('show'); return;
+    }
+    errEl.classList.remove('show');
+
+    if (id) {
+      DB.updateServico(id, { nome, icone, descricao, valor, duracaoMin: duracao, ativo });
+    } else {
+      DB.addServico({ nome, icone, descricao, valor, duracaoMin: duracao, ativo });
+    }
+    hideModal('modal-servico');
+    toast(id ? 'Serviço atualizado!' : 'Serviço cadastrado!', 'success');
+    renderTable();
+  }
+
+  async function excluir(id) {
+    const ok = await confirmar('Excluir este serviço?');
+    if (!ok) return;
+    DB.deleteServico(id);
+    toast('Serviço removido.', 'warning');
+    renderTable();
+  }
+
+  setupModalClose();
+  renderTable();
+</script>
+</body>
+</html>

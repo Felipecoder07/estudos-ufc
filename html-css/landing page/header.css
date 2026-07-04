@@ -1,0 +1,75 @@
+.content-home{
+    background-color: #002222;
+}
+
+header {
+    width: 100%;
+    padding: 28px 8%;
+    display: flex;
+    justify-content: flex-end;
+    background-color: #002222;
+}
+
+
+#nav_menu {
+    display: flex; 
+    box-sizing: border-box;
+    list-style: none; 
+    column-gap: 16px;
+    height: 21px;
+    font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+    
+}
+
+
+.nav-item a {
+    text-decoration: none;
+    color: #e8e6e3;
+    font-weight: 600;
+    font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+}
+
+
+.content-home {
+    width: 100%; /* Define uma largura */
+    padding: 20px;
+    color: white; /* Cor do texto */
+   
+}
+
+/* Estiliza o título */
+.content-home h1 {
+    font-size: 60px;
+    height: 190px;
+    color: rgb(139, 213, 172); /* Cor chamativa */
+}
+
+/* Estiliza o span */
+.content-home span {
+    font-size: 13px;
+    display: block; 
+    font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+    
+}
+
+
+.content-home p {
+   
+        text-align: justify;
+        line-height: 1.6; 
+        margin-bottom: 105px; /* Adiciona um espaçamento entre os parágrafos */
+        width: 100%; /* Garante que ocupem toda a largura disponível */
+
+}
+
+
+.container-about h1{
+    display: flex;
+    font-size: 60px;  
+    color: rgb(0, 135, 99);
+}
+
+#about {
+    background-color: beige;
+  }
+  

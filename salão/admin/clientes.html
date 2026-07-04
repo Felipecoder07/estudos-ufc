@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BarberOS — Clientes</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <style>
+    .client-info { display: flex; align-items: center; gap: 10px; }
+    .client-stats { font-size: 0.75rem; color: var(--text-2); }
+    .client-detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .client-detail-item { background: var(--surface-2); border-radius: var(--radius-sm); padding: 12px; }
+    .client-detail-label { font-size: 0.7rem; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+    .client-detail-value { font-size: 0.95rem; font-weight: 700; }
+    .history-item { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border-2); }
+    .history-item:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+<div class="page-with-sidebar">
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-logo">💈</div>
+      <div><div class="sidebar-brand-text">BarberOS</div><div class="sidebar-brand-sub">Admin Panel</div></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Principal</div>
+      <a href="dashboard.html"><span class="nav-icon">📊</span> Dashboard</a>
+      <a href="agenda.html"><span class="nav-icon">📅</span> Agenda</a>
+      <div class="nav-section-label">Gestão</div>
+      <a href="barbeiros.html"><span class="nav-icon">✂️</span> Barbeiros</a>
+      <a href="servicos.html"><span class="nav-icon">💼</span> Serviços</a>
+      <a href="clientes.html" class="active"><span class="nav-icon">👥</span> Clientes</a>
+      <div class="nav-section-label">Financeiro</div>
+      <a href="financeiro.html"><span class="nav-icon">💰</span> Financeiro</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="avatar user-avatar" style="width:36px;height:36px;font-size:0.8rem"></div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name user-name"></div>
+          <div class="sidebar-user-role">Administrador</div>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="Auth.logout()">↩ Sair da conta</button>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Clientes</h1>
+        <p>Gerencie a base de clientes da barbearia</p>
+      </div>
+    </div>
+    <div class="page-body">
+      <div class="toolbar">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" class="form-input" id="search-input" placeholder="Buscar por nome, email ou telefone..." oninput="renderTable()"/>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Cliente</th>
+              <th>Contato</th>
+              <th>Visitas</th>
+              <th>Total Gasto</th>
+              <th>Pontos</th>
+              <th>Último Atend.</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="clientes-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Modal Histórico -->
+<div class="modal-overlay" id="modal-cliente">
+  <div class="modal-content" style="max-width:600px">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-client-name">Histórico do Cliente</div>
+      <button class="modal-close" data-close-modal="modal-cliente">✕</button>
+    </div>
+    <div id="modal-client-body"></div>
+  </div>
+</div>
+
+<script src="../js/db.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+  if (!Auth.requirePerfil('admin')) {}
+  renderUserInfo(); setActiveNavLink();
+
+  function renderTable() {
+    const q = (document.getElementById('search-input').value || '').toLowerCase();
+    const tbody = document.getElementById('clientes-body');
+    const clientes = DB.getClientes();
+    const filtered = clientes.filter(c => {
+      const u = DB.getUsuarioById(c.usuarioId);
+      if (!u) return false;
+      return !q || u.nome.toLowerCase().includes(q) || u.email.toLowerCase().includes(q) || u.telefone.includes(q);
+    });
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text-3)">Nenhum cliente encontrado</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(c => {
+      const u = DB.getUsuarioById(c.usuarioId);
+      const ags = DB.getAgendamentosByCliente(c.id);
+      const realizados = ags.filter(a => a.status === 'realizado').length;
+      return `
+        <tr>
+          <td>
+            <div class="client-info">
+              <div class="avatar" style="width:36px;height:36px;font-size:0.8rem">${getIniciais(u.nome)}</div>
+              <div>
+                <div style="font-weight:600">${u.nome}</div>
+                ${c.dataNascimento ? `<div class="client-stats">${formatData(c.dataNascimento + 'T12:00:00')}</div>` : ''}
+              </div>
+            </div>
+          </td>
+          <td>
+            <div style="font-size:0.85rem">${u.email}</div>
+            <div class="client-stats">${u.telefone || '—'}</div>
+          </td>
+          <td><span class="badge badge-info">${realizados}</span></td>
+          <td><span class="text-gold" style="font-weight:700">${formatMoeda(c.totalGasto)}</span></td>
+          <td><span class="badge badge-gold">⭐ ${c.pontosFidelidade}</span></td>
+          <td style="font-size:0.8rem;color:var(--text-2)">${c.ultimoAtendimento ? formatData(c.ultimoAtendimento + 'T12:00:00') : '—'}</td>
+          <td>
+            <button class="btn btn-outline btn-sm" onclick="verHistorico('${c.id}')">📋 Histórico</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function verHistorico(clienteId) {
+    const c = DB.getClienteById(clienteId);
+    const u = DB.getUsuarioById(c.usuarioId);
+    document.getElementById('modal-client-name').textContent = u.nome;
+
+    const ags = DB.getAgendamentosByCliente(clienteId)
+      .sort((a,b) => new Date(b.dataHora) - new Date(a.dataHora));
+
+    const realizados = ags.filter(a => a.status === 'realizado');
+    const totalGasto = realizados.reduce((s,a) => {
+      const sv = DB.getServicoById(a.servicoId);
+      return s + (sv ? sv.valor : 0);
+    }, 0);
+
+    document.getElementById('modal-client-body').innerHTML = `
+      <div class="client-detail-grid" style="margin-bottom:20px">
+        <div class="client-detail-item">
+          <div class="client-detail-label">Total de Visitas</div>
+          <div class="client-detail-value text-gold">${realizados.length}</div>
+        </div>
+        <div class="client-detail-item">
+          <div class="client-detail-label">Total Gasto</div>
+          <div class="client-detail-value text-gold">${formatMoeda(totalGasto)}</div>
+        </div>
+        <div class="client-detail-item">
+          <div class="client-detail-label">Pontos Fidelidade</div>
+          <div class="client-detail-value text-gold">⭐ ${c.pontosFidelidade}</div>
+        </div>
+        <div class="client-detail-item">
+          <div class="client-detail-label">Membro desde</div>
+          <div class="client-detail-value">${formatData(u.criadoEm)}</div>
+        </div>
+      </div>
+      <div style="font-size:0.8rem;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:10px">Histórico de Atendimentos</div>
+      ${ags.length === 0 ? '<div class="empty-state" style="padding:20px 0"><div class="empty-state-icon">📅</div><div class="empty-state-text">Sem agendamentos</div></div>' :
+        ags.map(ag => {
+          const sv = DB.getServicoById(ag.servicoId);
+          const b = DB.getBarbeiroById(ag.barbeiroId);
+          const bUser = b ? DB.getUsuarioById(b.usuarioId) : null;
+          return `
+            <div class="history-item">
+              <div style="text-align:center;min-width:48px">
+                <div style="font-size:1.1rem;font-weight:900;color:var(--gold-light)">${new Date(ag.dataHora).getDate()}</div>
+                <div style="font-size:0.65rem;color:var(--text-3);text-transform:uppercase">${nomeMes(new Date(ag.dataHora).getMonth()).slice(0,3)}</div>
+              </div>
+              <div style="flex:1">
+                <div style="font-weight:600;font-size:0.875rem">${sv ? sv.icone + ' ' + sv.nome : '—'}</div>
+                <div style="font-size:0.75rem;color:var(--text-2)">${bUser ? bUser.nome : '—'} · ${formatHora(ag.dataHora)}</div>
+              </div>
+              <div style="text-align:right">
+                ${statusBadge(ag.status)}
+                ${sv ? `<div style="font-size:0.8rem;font-weight:700;color:var(--gold-light);margin-top:4px">${formatMoeda(sv.valor)}</div>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('')
+      }
+    `;
+
+    showModal('modal-cliente');
+  }
+
+  setupModalClose();
+  renderTable();
+</script>
+</body>
+</html>

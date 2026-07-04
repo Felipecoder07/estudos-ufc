@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BarberOS — Barbeiros</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <style>
+    .barber-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+    .barber-profile-card {
+      background: var(--surface);
+      border: 1px solid var(--border-2);
+      border-radius: var(--radius);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+      transition: all var(--transition);
+      position: relative;
+    }
+    .barber-profile-card:hover { border-color: var(--border); transform: translateY(-2px); }
+    .barber-profile-name { font-size: 1.05rem; font-weight: 700; }
+    .barber-profile-spec { font-size: 0.8rem; color: var(--text-2); }
+    .barber-profile-stats { display: flex; gap: 16px; margin-top: 8px; justify-content: center; }
+    .barber-profile-stat { text-align: center; }
+    .barber-profile-stat-val { font-size: 1rem; font-weight: 800; color: var(--gold-light); }
+    .barber-profile-stat-lbl { font-size: 0.65rem; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.05em; }
+    .barber-profile-actions { display: flex; gap: 8px; margin-top: 12px; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+    .status-dot.ativo { background: var(--success); }
+    .status-dot.inativo { background: var(--text-3); }
+    .horario-chips { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
+    .horario-chip { font-size: 0.65rem; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border-2); color: var(--text-2); }
+  </style>
+</head>
+<body>
+<div class="page-with-sidebar">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-logo">💈</div>
+      <div>
+        <div class="sidebar-brand-text">BarberOS</div>
+        <div class="sidebar-brand-sub">Admin Panel</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Principal</div>
+      <a href="dashboard.html"><span class="nav-icon">📊</span> Dashboard</a>
+      <a href="agenda.html"><span class="nav-icon">📅</span> Agenda</a>
+      <div class="nav-section-label">Gestão</div>
+      <a href="barbeiros.html" class="active"><span class="nav-icon">✂️</span> Barbeiros</a>
+      <a href="servicos.html"><span class="nav-icon">💼</span> Serviços</a>
+      <a href="clientes.html"><span class="nav-icon">👥</span> Clientes</a>
+      <div class="nav-section-label">Financeiro</div>
+      <a href="financeiro.html"><span class="nav-icon">💰</span> Financeiro</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="avatar user-avatar" style="width:36px;height:36px;font-size:0.8rem"></div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name user-name"></div>
+          <div class="sidebar-user-role">Administrador</div>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="Auth.logout()">↩ Sair da conta</button>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Barbeiros</h1>
+        <p>Gerencie os profissionais da sua barbearia</p>
+      </div>
+      <button class="btn btn-primary" onclick="abrirModal()">+ Adicionar Barbeiro</button>
+    </div>
+    <div class="page-body">
+      <div class="barber-grid" id="barbers-grid"></div>
+    </div>
+  </main>
+</div>
+
+<!-- Modal Barbeiro -->
+<div class="modal-overlay" id="modal-barbeiro">
+  <div class="modal-content" style="max-width:580px">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Novo Barbeiro</div>
+      <button class="modal-close" data-close-modal="modal-barbeiro">✕</button>
+    </div>
+    <input type="hidden" id="edit-id"/>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Nome completo*</label>
+        <input type="text" class="form-input" id="f-nome" placeholder="Nome do barbeiro"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Telefone</label>
+        <input type="tel" class="form-input" id="f-telefone" placeholder="(11) 99999-9999"/>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">E-mail*</label>
+        <input type="email" class="form-input" id="f-email" placeholder="barbeiro@email.com"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Senha*</label>
+        <input type="password" class="form-input" id="f-senha" placeholder="Mínimo 6 caracteres"/>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Especialidade</label>
+      <input type="text" class="form-input" id="f-especialidade" placeholder="Ex: Corte Clássico & Barba"/>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Comissão (%)</label>
+        <input type="number" class="form-input" id="f-comissao" placeholder="40" min="0" max="100"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Status</label>
+        <select class="form-select" id="f-status">
+          <option value="ativo">Ativo</option>
+          <option value="inativo">Inativo</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Entrada</label>
+        <input type="time" class="form-input" id="f-entrada" value="09:00"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Saída</label>
+        <input type="time" class="form-input" id="f-saida" value="19:00"/>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Dias de Trabalho</label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap" id="dias-check">
+        <label style="display:flex;align-items:center;gap:4px;font-size:0.8rem;cursor:pointer"><input type="checkbox" value="0"/> Dom</label>
+        <label style="display:flex;align-items:center;gap:4px;font-size:0.8rem;cursor:pointer"><input type="checkbox" value="1" checked/> Seg</label>
+        <label style="display:flex;align-items:center;gap:4px;font-size:0.8rem;cursor:pointer"><input type="checkbox" value="2" checked/> Ter</label>
+        <label style="display:flex;align-items:center;gap:4px;font-size:0.8rem;cursor:pointer"><input type="checkbox" value="3" checked/> Qua</label>
+        <label style="display:flex;align-items:center;gap:4px;font-size:0.8rem;cursor:pointer"><input type="checkbox" value="4" checked/> Qui</label>
+        <label style="display:flex;align-items:center;gap:4px;font-size:0.8rem;cursor:pointer"><input type="checkbox" value="5" checked/> Sex</label>
+        <label style="display:flex;align-items:center;gap:4px;font-size:0.8rem;cursor:pointer"><input type="checkbox" value="6" checked/> Sáb</label>
+      </div>
+    </div>
+    <div class="form-error" id="form-error"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" data-close-modal="modal-barbeiro">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarBarbeiro()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/db.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+  if (!Auth.requirePerfil('admin')) {}
+  renderUserInfo();
+  setActiveNavLink();
+
+  function renderGrid() {
+    const grid = document.getElementById('barbers-grid');
+    const barbeiros = DB.getBarbeiros();
+    if (barbeiros.length === 0) {
+      grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="empty-state-icon">✂️</div><div class="empty-state-text">Nenhum barbeiro cadastrado</div></div>';
+      return;
+    }
+    grid.innerHTML = barbeiros.map(b => {
+      const u = DB.getUsuarioById(b.usuarioId);
+      const ags = DB.getAgendamentos().filter(a => a.barbeiroId === b.id && a.status === 'realizado');
+      const avaliacoes = DB.getAvaliacoes().filter(a => a.barbeiroId === b.id);
+      const media = avaliacoes.length ? (avaliacoes.reduce((s,a) => s+(a.notaAtendimento+a.notaQualidade+a.notaPontualidade)/3,0)/avaliacoes.length).toFixed(1) : '—';
+      const diasLabels = b.diasTrabalho.map(d => diaSemanaStr(d));
+
+      return `
+        <div class="barber-profile-card animate-in">
+          <div class="avatar" style="width:72px;height:72px;font-size:1.6rem">${getIniciais(u ? u.nome : '?')}</div>
+          <div class="barber-profile-name">${u ? u.nome : '—'}</div>
+          <div class="barber-profile-spec">${b.especialidade}</div>
+          <div style="font-size:0.8rem">
+            <span class="status-dot ${b.status}"></span>
+            <span style="color:var(--text-2)">${b.status === 'ativo' ? 'Ativo' : 'Inativo'}</span>
+          </div>
+          <div class="horario-chips">
+            ${diasLabels.map(d => `<span class="horario-chip">${d}</span>`).join('')}
+          </div>
+          <div style="font-size:0.75rem;color:var(--text-2)">${b.horarioInicio} — ${b.horarioFim}</div>
+          <div class="barber-profile-stats">
+            <div class="barber-profile-stat">
+              <div class="barber-profile-stat-val">${ags.length}</div>
+              <div class="barber-profile-stat-lbl">Atend.</div>
+            </div>
+            <div class="barber-profile-stat">
+              <div class="barber-profile-stat-val">${media !== '—' ? '★' + media : '—'}</div>
+              <div class="barber-profile-stat-lbl">Nota</div>
+            </div>
+            <div class="barber-profile-stat">
+              <div class="barber-profile-stat-val">${b.comissaoPct}%</div>
+              <div class="barber-profile-stat-lbl">Comissão</div>
+            </div>
+          </div>
+          <div class="barber-profile-actions">
+            <button class="btn btn-outline btn-sm" onclick="editarBarbeiro('${b.id}')">✏️ Editar</button>
+            <button class="btn btn-danger btn-sm" onclick="excluirBarbeiro('${b.id}')">🗑</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function abrirModal(id = null) {
+    document.getElementById('edit-id').value = id || '';
+    document.getElementById('modal-title').textContent = id ? 'Editar Barbeiro' : 'Novo Barbeiro';
+    document.getElementById('form-error').classList.remove('show');
+    if (!id) {
+      ['f-nome','f-telefone','f-email','f-senha','f-especialidade'].forEach(f => document.getElementById(f).value = '');
+      document.getElementById('f-comissao').value = '40';
+      document.getElementById('f-status').value = 'ativo';
+      document.getElementById('f-entrada').value = '09:00';
+      document.getElementById('f-saida').value = '19:00';
+      document.querySelectorAll('#dias-check input').forEach(c => { c.checked = [1,2,3,4,5,6].includes(parseInt(c.value)); });
+    }
+    showModal('modal-barbeiro');
+  }
+
+  function editarBarbeiro(id) {
+    const b = DB.getBarbeiroById(id);
+    const u = DB.getUsuarioById(b.usuarioId);
+    document.getElementById('edit-id').value = id;
+    document.getElementById('modal-title').textContent = 'Editar Barbeiro';
+    document.getElementById('f-nome').value = u ? u.nome : '';
+    document.getElementById('f-telefone').value = u ? u.telefone : '';
+    document.getElementById('f-email').value = u ? u.email : '';
+    document.getElementById('f-senha').value = '';
+    document.getElementById('f-especialidade').value = b.especialidade;
+    document.getElementById('f-comissao').value = b.comissaoPct;
+    document.getElementById('f-status').value = b.status;
+    document.getElementById('f-entrada').value = b.horarioInicio;
+    document.getElementById('f-saida').value = b.horarioFim;
+    document.querySelectorAll('#dias-check input').forEach(c => { c.checked = b.diasTrabalho.includes(parseInt(c.value)); });
+    showModal('modal-barbeiro');
+  }
+
+  function salvarBarbeiro() {
+    const id = document.getElementById('edit-id').value;
+    const nome = document.getElementById('f-nome').value.trim();
+    const email = document.getElementById('f-email').value.trim();
+    const senha = document.getElementById('f-senha').value;
+    const telefone = document.getElementById('f-telefone').value.trim();
+    const especialidade = document.getElementById('f-especialidade').value.trim();
+    const comissao = parseInt(document.getElementById('f-comissao').value) || 40;
+    const status = document.getElementById('f-status').value;
+    const entrada = document.getElementById('f-entrada').value;
+    const saida = document.getElementById('f-saida').value;
+    const dias = Array.from(document.querySelectorAll('#dias-check input:checked')).map(c => parseInt(c.value));
+    const errEl = document.getElementById('form-error');
+
+    if (!nome || !email) { errEl.textContent = 'Nome e e-mail são obrigatórios.'; errEl.classList.add('show'); return; }
+    errEl.classList.remove('show');
+
+    if (id) {
+      const b = DB.getBarbeiroById(id);
+      DB.updateBarbeiro(id, { especialidade, comissaoPct: comissao, status, horarioInicio: entrada, horarioFim: saida, diasTrabalho: dias });
+      DB.updateUsuario(b.usuarioId, { nome, email, telefone, ...(senha ? { senha } : {}) });
+    } else {
+      if (!senha) { errEl.textContent = 'Informe uma senha.'; errEl.classList.add('show'); return; }
+      if (DB.getUsuarioByEmail(email)) { errEl.textContent = 'E-mail já cadastrado.'; errEl.classList.add('show'); return; }
+      const u = DB.addUsuario({ nome, email, telefone, senha, perfil: 'barbeiro' });
+      DB.addBarbeiro({ usuarioId: u.id, fotoUrl: '', especialidade, comissaoPct: comissao, status, horarioInicio: entrada, horarioFim: saida, diasTrabalho: dias, intervaloMin: 30 });
+    }
+
+    hideModal('modal-barbeiro');
+    toast(id ? 'Barbeiro atualizado!' : 'Barbeiro cadastrado!', 'success');
+    renderGrid();
+  }
+
+  async function excluirBarbeiro(id) {
+    const ok = await confirmar('Excluir este barbeiro permanentemente?');
+    if (!ok) return;
+    DB.deleteBarbeiro(id);
+    toast('Barbeiro removido.', 'warning');
+    renderGrid();
+  }
+
+  setupModalClose();
+  renderGrid();
+</script>
+</body>
+</html>
